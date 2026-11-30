@@ -134,3 +134,10 @@ Run `npm run test:living-docs` and `npm run check:living-docs` locally. The stan
 ## Finance change verification (2026-11-17)
 
 For any changes under `lib/billing/`, `lib/mcp/billing.ts`, `app/admin/(protected)/billing/` or billing SQL, run the full PR CI and the disposable PostgreSQL billing contract. The existing plugin commerce workflow now includes `supabase/tests/billing.sql`. It verifies sequence confirmation, idempotent number allocation, immutable issued documents, no payment overbooking and MCP payment approval protection. Real R2, LibreOffice, tax and backup verification remain separate release gates. Never run invoice migrations in a Vercel build. See `docs/BILLING_OPERATIONS.md`.
+
+
+### Public discovery verification
+After deploying changes to crawlable content, verify anonymous and AI-search user-agent access, canonical URLs, sitemap membership and JSON-LD against visible content. Keep ranking observations separate from technical crawl checks; never claim an AI recommendation from a successful HTTP response.
+
+
+The weekly GEO production audit is a network-only diagnostic, not a build. Run npm run test:geo-tools locally for mocked script contracts; IndexNow requires explicit --submit, verified deployed ownership file, and genuine changed public URLs. Keep provider indexing and citation claims distinct from audit results.

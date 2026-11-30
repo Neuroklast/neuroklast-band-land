@@ -5,6 +5,7 @@ import {
   LOCALIZED_LEGAL_URLS,
   buildSitemap,
   newsSitemapUrls,
+  releaseSitemapUrls,
   gigSitemapUrls,
   pluginSitemapUrls,
   soundpackSitemapUrls,
@@ -75,16 +76,26 @@ async function fetchSoundpackUrls(): Promise<SitemapUrl[]> {
   }
 }
 
+async function fetchReleaseUrls(): Promise<SitemapUrl[]> {
+  const { data, error } = await createPublicClient().from('releases').select('id').eq('active', true).order('display_order', { ascending: true })
+  if (error) {
+    console.error('[sitemap] public release query failed:', error.message)
+    throw new Error('Public release sitemap unavailable')
+  }
+  return releaseSitemapUrls(data ?? [])
+}
+
 export async function GET(): Promise<NextResponse> {
-  const [newsUrls, gigUrls, pluginUrls, soundpackUrls] = await Promise.all([
+  const [newsUrls, gigUrls, pluginUrls, soundpackUrls, releaseUrls] = await Promise.all([
     fetchNewsUrls(),
     fetchGigUrls(),
     fetchPluginUrls(),
     fetchSoundpackUrls(),
+    fetchReleaseUrls(),
   ])
   // Only provide lastmod when it actually describes a page update.
   // A change to unrelated site settings must not rewrite all sitemap dates.
-  const xml = buildSitemap([...STATIC_URLS, ...LOCALIZED_LEGAL_URLS, ...pluginUrls, ...soundpackUrls, ...gigUrls, ...newsUrls])
+  const xml = buildSitemap([...STATIC_URLS, ...LOCALIZED_LEGAL_URLS, ...pluginUrls, ...soundpackUrls, ...gigUrls, ...newsUrls, ...releaseUrls])
   return new NextResponse(xml, {
     status: 200,
     headers: {

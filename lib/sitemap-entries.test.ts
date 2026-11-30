@@ -8,6 +8,7 @@ import {
   gigSitemapUrls,
   pluginSitemapUrls,
   soundpackSitemapUrls,
+  releaseSitemapUrls,
 } from '@/lib/sitemap-entries'
 
 describe('pure public sitemap contract', () => {
@@ -97,6 +98,14 @@ describe('pure public sitemap contract', () => {
     ]).map(item => item.loc)).toEqual([
       BASE_URL + '/soundpacks/12345678-1234-1234-1234-1234567890ab',
       BASE_URL + '/soundpacks/12345678-1234-1234-1234-1234567890AB',
+    ])
+  })
+})
+
+describe('release sitemap', () => {
+  it('only emits validated canonical release paths without fabricated modification dates', () => {
+    expect(releaseSitemapUrls([{ id: '12345678-1234-1234-1234-123456789ABC' }, { id: '../admin' }])).toEqual([
+      { loc: BASE_URL + '/releases/12345678-1234-1234-1234-123456789abc', changefreq: 'weekly', priority: '0.7' },
     ])
   })
 })

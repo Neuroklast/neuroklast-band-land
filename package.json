@@ -24,7 +24,10 @@
     "predev": "node scripts/copy-ffmpeg-core.mjs",
     "prebuild": "node scripts/copy-ffmpeg-core.mjs",
     "check:living-docs": "node scripts/check-living-docs.mjs",
-    "test:living-docs": "node --test scripts/verify-living-docs.mjs"
+    "test:living-docs": "node --test scripts/verify-living-docs.mjs",
+    "geo:audit": "node scripts/geo-audit.mjs",
+    "geo:indexnow": "node scripts/indexnow.mjs",
+    "test:geo-tools": "node --test scripts/geo-tools.test.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1173.0",

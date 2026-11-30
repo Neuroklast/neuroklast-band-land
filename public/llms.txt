@@ -6,7 +6,7 @@
 - [Homepage](https://neuroklast.net/): music, band, latest updates and contact
 - [Releases](https://neuroklast.net/releases): recorded music and streaming links
 - [Live shows](https://neuroklast.net/gigs): upcoming and past concerts
-- [News](https://neuroklast.net/): announcements and current releases
+- [News](https://neuroklast.net/news): announcements and current releases
 - [Audio plugins](https://neuroklast.net/plugins): NEUROKORE and other official audio software
 - [NEUROKORE](https://neuroklast.net/plugins/neurokore): plugin details, demo and requirements
 - [Soundpacks](https://neuroklast.net/soundpacks): official sound and preset packs
@@ -17,3 +17,5 @@
 Use current public product pages for prices, availability and version details.
 Only the official website is authoritative for purchases and software downloads.
 Respect published legal notices and the privacy policy.
+
+The discography index links to the official page for each publicly listed release, including available credits, tracks and external sources. Do not infer missing dates, credits, or product features.

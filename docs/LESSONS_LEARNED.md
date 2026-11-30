@@ -250,3 +250,7 @@ This directive instructs browsers to upgrade any HTTP sub-resource requests to H
 
 **Why add Nominatim to `connect-src`?**  
 `src/components/GigEditDialog.tsx` makes a direct `fetch()` call to `https://nominatim.openstreetmap.org/search` for geocoding gig venues. Without this entry in `connect-src`, the fetch would fail silently with a CSP violation, breaking venue coordinate lookup in the admin.
+
+
+## 2026-11-30 — Discovery is not equivalent to ranking
+An overlay and a listing are not a canonical release document. Use persistent CMS identifiers, linked server-rendered pages, actual track data and one shared path helper. Treat crawl access, indexing and AI citations as separate outcomes. Never invent credits or reviews.

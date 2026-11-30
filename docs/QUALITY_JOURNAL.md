@@ -110,3 +110,25 @@ Chronological and append-only record of source changes. The CI check validates n
 - Failure path: Stale write matches no draft row and must never overwrite a newer revision or issued invoice. Other DB errors must still surface rather than becoming a false conflict.
 - Docs updated: Billing architecture, operations, changelog, QA checklist, development log and this quality journal.
 - Residual risk: No live browser reproduction is completed; the change must pass CI, and original issued invoice `RE-2026-000001` cannot be rebranded by overwriting its stored PDF.
+
+
+## 2026-11-30 | Public release discovery and connected artist entities
+- Scope: Crawlable release detail pages, discography links, sitemap coverage and connected JSON-LD for releases, members, news and software.
+- Root cause: Releases were only accessible in a JavaScript overlay and lacked individual canonical addresses; existing schemas identified the artist separately across routes.
+- Owner: Existing public release repository and mapper own published data; release-discovery owns canonical paths and release markup; structured-data owns the artist identity.
+- Tests: Added release identity, track mapping, credit and unsafe-link tests; connector-only implementation cannot execute repository tests or a local Next.js build; validation remains pending.
+- Failure path: Unknown or inactive IDs return not found; public release read failures propagate instead of publishing a false not-found response or silently omitting releases from the sitemap.
+- Docs updated: Architecture, QA, changelog, SEO guide, workflow and lessons learned.
+- Residual risk: Existing production WAF access and provider indexing are not verified; external citation visibility is not guaranteed. No production deployment until reviewed.
+
+
+## 2026-11-30 | Discovery verification and controlled IndexNow submission
+- Scope: Production crawl audit, weekly non-build workflow, explicit changed-URL IndexNow command and regression tests for sitemap and graph changes.
+- Root cause: Existing documentation described checks without a repeatable production report and no safe IndexNow submission path existed.
+- Owner: scripts/geo-audit.mjs owns HTTP crawl probes; scripts/indexnow.mjs owns explicit public URL submission and ownership verification; maintainers choose genuinely changed public URLs.
+- Tests: Added Node mock tests, active-only sitemap adapter cases and graph tests; source changes persisted via connector but local test/build execution is pending.
+- Failure path: Audit exits nonzero for crawler errors or invalid content; IndexNow fails closed on ownership failure and provider rejection; 200/202 is acceptance, never indexing success.
+- Docs updated: Architecture, SEO, workflow, QA and changelog with explicit release and monitoring limitations.
+- Residual risk: Scheduled workflow and real IndexNow requests require deployment and operator verification. Automatic CMS-triggered submissions and measured AI citations remain separate work; user-agent simulation does not establish real bot identity.
+
+Audit follow-up: write silent npm output as valid JSON and require matching absolute HTML canonical links; added a corresponding negative and positive regression test. Tests remain unexecuted locally.
