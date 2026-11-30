@@ -11,7 +11,7 @@ import { toDirectImageUrl } from '@/lib/image-cache'
 import { LegalPageShell } from '@/app/_components/public/LegalPageShell'
 import { JsonLd } from '@/app/_components/public/JsonLd'
 import { getSiteOrigin } from '@/lib/og-share'
-import { absoluteUrl, buildBreadcrumbSchema } from '@/lib/structured-data'
+import { absoluteUrl, artistEntityId, buildBreadcrumbSchema } from '@/lib/structured-data'
 import { newsSocialImageMetadata } from '@/lib/news-social-image'
 
 interface NewsPostRow {
@@ -24,6 +24,7 @@ interface NewsPostRow {
   cover_storage_path: string | null
   cover_url: string | null
   published_at: string | null
+  updated_at: string | null
 }
 
 async function loadPost(slug: string): Promise<NewsPostRow | null> {
@@ -33,7 +34,7 @@ async function loadPost(slug: string): Promise<NewsPostRow | null> {
     const { data } = await supabase
       .from('news_posts')
       .select(
-        'id, title, slug, excerpt, body, link, cover_storage_path, cover_url, published_at',
+        'id, title, slug, excerpt, body, link, cover_storage_path, cover_url, published_at, updated_at',
       )
       .eq('slug', slug)
       .eq('active', true)
@@ -131,12 +132,15 @@ export default async function NewsPostPage({
       <JsonLd data={{
         '@context': 'https://schema.org',
         '@type': 'NewsArticle',
+        '@id': articleUrl + '#article',
+        url: articleUrl,
         headline: post.title,
         description: post.excerpt || undefined,
         mainEntityOfPage: articleUrl,
         image: cover ? absoluteUrl(getSiteOrigin(), cover) : undefined,
         datePublished: post.published_at || undefined,
-        publisher: { '@type': 'Organization', name: 'NEUROKLAST', url: getSiteOrigin() },
+        dateModified: post.updated_at || post.published_at || undefined,
+        publisher: { '@id': artistEntityId(getSiteOrigin()), name: 'NEUROKLAST' },
       }} />
       <article className="mx-auto max-w-3xl px-card pt-[calc(var(--nk-nav-h)+1.5rem)] pb-section">
         <Link

@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
+import { releaseDetailPath } from '@/lib/release-discovery'
 import { LegalPageShell } from '@/app/_components/public/LegalPageShell'
 import { BrowsePageShell } from '@/app/_components/public/BrowsePageShell'
 import { ReleasesBrowseClient } from '@/app/_components/public/ReleasesBrowseClient'
@@ -44,7 +46,16 @@ export default async function ReleasesBrowsePage() {
         {loadFailed ? (
           <p role="alert" className="p-5 text-sm text-zinc-300">The discography is temporarily unavailable. Please retry later.</p>
         ) : (
-          <ReleasesBrowseClient releases={releases} artistName={artistName} />
+          <>
+            <ReleasesBrowseClient releases={releases} artistName={artistName} />
+            <details className="mt-8 border-t border-border pt-4 text-sm text-muted-foreground">
+              <summary className="cursor-pointer font-mono">Complete discography index</summary>
+              <ul className="mt-3 space-y-2">{releases.flatMap(release => {
+                const href = releaseDetailPath(release.id)
+                return href ? [<li key={release.id}><Link href={href} className="hover:text-primary">{release.title}</Link></li>] : []
+              })}</ul>
+            </details>
+          </>
         )}
       </BrowsePageShell>
     </LegalPageShell>

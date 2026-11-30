@@ -266,3 +266,7 @@ The new `lib/billing/service.ts` is the canonical owner of customer and invoice 
 **Decision:** Keep the archive private and preserve immutable stored invoices. Only authenticated admin requests may download file bytes from a same-origin route. The billing service resolves the frozen document key and checksum, and the archive adapter re-reads and checks SHA-256. The route streams bytes with no-store and nosniff, never a signed R2 redirect. Native anchors handle file navigation. MCP retains its separately authorized, expiring signed-URL contract.
 
 **Consequences:** No R2 browser CORS configuration is required for invoice downloads. Tests enforce 403 without admin, 400 for unsupported formats, no redirects, correct content-type/disposition and tamper rejection. There is no retroactive change to issued PDF content. PDF/A and archival compliance still require separate verification.
+
+
+### Public discovery (2026-11-30)
+Release detail URLs are stable /releases/{UUID} paths backed by the existing active-only public release repository. The canonical path helper is shared by the browse index, JSON-LD and sitemap. Entity IDs link the artist, release, track, website, news publisher and software publisher; credits and public member data are sourced from the CMS. No schema migration or new dependency is required.

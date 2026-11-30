@@ -490,6 +490,7 @@ export default async function HomePage() {
       imageUrl: heroTitleImageUrl,
       logoUrl: heroLogoUrl,
       sameAs: socialWithLogos.map((link) => link.url),
+      members: members.map(({ id, name, role }) => ({ id, name, role })),
     }),
   ].filter(Boolean)
 
