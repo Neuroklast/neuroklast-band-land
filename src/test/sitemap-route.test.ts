@@ -15,6 +15,8 @@ vi.mock('@/lib/supabaseServer', () => ({
           }),
         }),
       }),
+    }) : table === 'releases' ? ({
+      select: () => ({ eq: () => ({ order: async () => ({ data: [{ id: '12345678-1234-1234-1234-123456789abc' }], error: null }) }) }),
     }) : ({
       select: () => ({
         eq: () => ({

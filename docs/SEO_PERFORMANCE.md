@@ -57,3 +57,10 @@ Third measured mobile Lighthouse results: homepage LCP 5.83–6.14s, total trans
 - MusicAlbum/MusicRecording data uses actual release and track data only. Streaming URLs are identity links; editorial/custom sources remain visible ordinary links and are never invented or marked as identity.
 - The artist ID is shared by connected structured data; only active public member records are exposed. NewsArticle already existed and now links the publisher and modification date.
 - Structured data and llms.txt do not guarantee AI ranking. Google guidance: https://developers.google.com/search/docs/appearance/ai-features . Technical eligibility, original useful content and reliable external coverage matter.
+
+
+## Operational discovery checks
+- Run npm run geo:audit to probe the live site with ordinary and named AI/search user-agent strings. The weekly scheduled GitHub job executes only the audit and isolated Node tests, never a site build, and retains JSON evidence. A failed result must be investigated in Vercel WAF and application middleware. This is simulation, not confirmation of the provider's source IP.
+- Run npm run geo:indexnow -- /news/example for a dry run. After an actual content change is deployed, run the same command with --submit. The public ownership file is checked before submission; only known public route shapes and the canonical host are accepted. Submit changed or removed public URLs, not the entire unchanged sitemap. IndexNow acceptance does not prove indexing. No CMS auto-trigger is installed; operators explicitly submit changes until a durable change queue is designed.
+- AI citations: monthly sample the same neutral queries (German hard techno artists, hard techno audio plugins, free audio analyzer VST, and NEUROKLAST discography). For each provider, record date, prompt, cited URL, answer mention and source links; do not treat brand-query retrieval as non-branded discovery. Use genuine external coverage and existing CMS custom links rather than fabricated reviews. API-based automated citation measurements are not yet configured.
+- IndexNow protocol: https://www.indexnow.org/documentation

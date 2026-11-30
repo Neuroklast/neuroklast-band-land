@@ -30,7 +30,7 @@ export function buildReleaseSchema(release: Release, artistName: string, origin:
   const artist = { '@type': 'MusicGroup', '@id': artistEntityId(origin), name: artistName.trim() }
   const credits = release.artists?.map(name => name.trim()).filter(Boolean) ?? []
   const byArtist = credits.length ? credits.map(name =>
-    name.toLowerCase() === artistName.trim().toLowerCase() ? artist : { '@type': 'MusicGroup', name }
+    name.toLowerCase() === artistName.trim().toLowerCase() ? artist : { name }
   ) : [artist]
   const isRecording = release.type === 'song'
   const albumTypes: Record<string, string> = {
@@ -52,7 +52,7 @@ export function buildReleaseSchema(release: Release, artistName: string, origin:
   if (release.description?.trim()) schema.description = release.description.trim()
   if (release.releaseDate && /^\d{4}-\d{2}-\d{2}$/.test(release.releaseDate)) schema.datePublished = release.releaseDate
   if (release.artwork) {
-    const image = absoluteUrl(origin, release.artwork)
+    const image = release.artwork.startsWith('/') && !release.artwork.startsWith('//') ? absoluteUrl(origin, release.artwork) : release.artwork
     if (sanitizeExternalHref(image)) schema.image = image
   }
   const platforms = (release.streamingLinks ?? []).map(link => sanitizeExternalHref(link.url))
@@ -64,7 +64,7 @@ export function buildReleaseSchema(release: Release, artistName: string, origin:
       '@id': url + '#track-' + (index + 1),
       name: track.title,
       inAlbum: { '@id': url + '#release' },
-      ...(track.artist ? { byArtist: { '@type': 'MusicGroup', name: track.artist } } : {}),
+      ...(track.artist ? { byArtist: track.artist.trim().toLowerCase() === artistName.trim().toLowerCase() ? artist : { name: track.artist } } : {}),
     }))
     schema.numTracks = release.tracks.length
   }

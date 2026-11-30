@@ -120,3 +120,13 @@ Chronological and append-only record of source changes. The CI check validates n
 - Failure path: Unknown or inactive IDs return not found; public release read failures propagate instead of publishing a false not-found response or silently omitting releases from the sitemap.
 - Docs updated: Architecture, QA, changelog, SEO guide, workflow and lessons learned.
 - Residual risk: Existing production WAF access and provider indexing are not verified; external citation visibility is not guaranteed. No production deployment until reviewed.
+
+
+## 2026-11-30 | Discovery verification and controlled IndexNow submission
+- Scope: Production crawl audit, weekly non-build workflow, explicit changed-URL IndexNow command and regression tests for sitemap and graph changes.
+- Root cause: Existing documentation described checks without a repeatable production report and no safe IndexNow submission path existed.
+- Owner: scripts/geo-audit.mjs owns HTTP crawl probes; scripts/indexnow.mjs owns explicit public URL submission and ownership verification; maintainers choose genuinely changed public URLs.
+- Tests: Added Node mock tests, active-only sitemap adapter cases and graph tests; source changes persisted via connector but local test/build execution is pending.
+- Failure path: Audit exits nonzero for crawler errors or invalid content; IndexNow fails closed on ownership failure and provider rejection; 200/202 is acceptance, never indexing success.
+- Docs updated: Architecture, SEO, workflow, QA and changelog with explicit release and monitoring limitations.
+- Residual risk: Scheduled workflow and real IndexNow requests require deployment and operator verification. Automatic CMS-triggered submissions and measured AI citations remain separate work; user-agent simulation does not establish real bot identity.

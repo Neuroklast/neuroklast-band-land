@@ -86,7 +86,8 @@ function uniqueHttpsUrls(values: Array<string | null | undefined> | null | undef
 }
 
 function isHttpsUrl(value: string | null | undefined): value is string {
-  return typeof value === 'string' && /^https:\/\//i.test(value.trim())
+  if (typeof value !== 'string') return false
+  try { return new URL(value).protocol === 'https:' } catch { return false }
 }
 
 function buildPlace(input: MusicEventInput): JsonLdObject | null {

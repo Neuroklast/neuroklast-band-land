@@ -148,3 +148,18 @@ describe('buildMusicEventSchema', () => {
     expect(schema?.offers).toBeUndefined()
   })
 })
+
+describe('connected artist graph', () => {
+  it('includes stable public member identifiers and excludes invalid member entries', () => {
+    const group = buildMusicGroupSchema({ name: 'NEUROKLAST', url: 'https://neuroklast.net/', members: [
+      { id: 'member-1', name: 'Artist', role: 'Producer' },
+      { id: '../private', name: 'Invalid' },
+    ] })
+    expect(group).toMatchObject({ '@id': 'https://neuroklast.net/#artist', member: [
+      { '@id': 'https://neuroklast.net/#member-member-1', '@type': 'Person', name: 'Artist', jobTitle: 'Producer' },
+    ] })
+    expect(buildWebSiteSchema({ name: 'NEUROKLAST', url: 'https://neuroklast.net/' })).toMatchObject({
+      publisher: { '@id': 'https://neuroklast.net/#artist' },
+    })
+  })
+})

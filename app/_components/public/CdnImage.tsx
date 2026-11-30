@@ -3,6 +3,7 @@
 import { useImageCdnMode } from '@/contexts/ImageCdnContext'
 import { buildImageSrcSet, largestWidth, resolveCdnImageUrl } from '@/lib/image-cdn'
 import { canonicalImageUrl } from '@/lib/image-url'
+import { onMediaImageError } from '@/lib/media-fallback'
 
 export interface CdnImageProps {
   src: string | null | undefined
@@ -23,6 +24,7 @@ export interface CdnImageProps {
   decoding?: 'async' | 'sync' | 'auto'
   /** Kept for the R2 media self-heal handler. */
   onError?: React.ReactEventHandler<HTMLImageElement>
+  repairOnError?: boolean
 }
 
 /**
@@ -43,6 +45,7 @@ export function CdnImage({
   draggable,
   decoding = 'async',
   onError,
+  repairOnError = false,
 }: CdnImageProps) {
   const mode = useImageCdnMode()
   const source = canonicalImageUrl(src)
@@ -66,7 +69,7 @@ export function CdnImage({
       fetchPriority={priority ? 'high' : undefined}
       decoding={decoding}
       draggable={draggable}
-      onError={onError}
+      onError={onError ?? (repairOnError ? event => { void onMediaImageError(event) } : undefined)}
     />
   )
 }

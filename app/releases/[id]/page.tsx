@@ -17,7 +17,7 @@ type Params = { params: Promise<{ id: string }> }
 const loadRelease = cache(async (id: string) => {
   if (!releaseDetailPath(id)) return null
   const releases = await fetchPublicReleaseCardItems()
-  const item = releases.find(row => row.id === id)
+  const item = releases.find(row => releaseDetailPath(row.id) === '/releases/' + id.toLowerCase())
   if (!item) return null
   return { item, artist: await fetchPublicArtistName() }
 })
@@ -59,7 +59,7 @@ export default async function ReleaseDetailPage({ params }: Params) {
         <h1 className="mb-4 text-3xl font-bold uppercase tracking-tight text-foreground md:text-4xl">{item.title}</h1>
         <p className="mb-4 text-lg text-foreground">{artists}</p>
         <p className="mb-6 font-mono text-sm text-muted-foreground">{[displayReleaseType(item.type), item.release_date].filter(Boolean).join(' · ')}</p>
-        {item.coverUrl && <CdnImage src={item.coverUrl} alt={item.title} widths={[480, 768]} sizes="(max-width: 768px) 100vw, 768px" priority className="mb-8 h-auto max-w-full border border-border object-contain" />}
+        {item.coverUrl && <CdnImage src={item.coverUrl} alt={item.title} repairOnError widths={[480, 768]} sizes="(max-width: 768px) 100vw, 768px" priority className="mb-8 h-auto max-w-full border border-border object-contain" />}
         {release.description && <p className="mb-8 whitespace-pre-wrap leading-relaxed text-foreground">{release.description}</p>}
         {!!release.tracks?.length && <section className="mb-8"><h2 className="mb-3 text-xl font-bold">Tracklist</h2><ol className="list-decimal space-y-3 pl-6">{release.tracks.map((track, index) => <li key={index}>{track.title}{track.artist ? ' · ' + track.artist : ''}{track.duration ? ' · ' + track.duration : ''}</li>)}</ol></section>}
         {links.length > 0 && <section><h2 className="mb-3 text-xl font-bold">Listen and explore</h2><ul className="flex flex-wrap gap-3">{links.map(link => <li key={link.url}><a href={link.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center border border-border px-4 py-2 hover:border-primary">{link.label}</a></li>)}</ul></section>}

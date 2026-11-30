@@ -270,3 +270,6 @@ The new `lib/billing/service.ts` is the canonical owner of customer and invoice 
 
 ### Public discovery (2026-11-30)
 Release detail URLs are stable /releases/{UUID} paths backed by the existing active-only public release repository. The canonical path helper is shared by the browse index, JSON-LD and sitemap. Entity IDs link the artist, release, track, website, news publisher and software publisher; credits and public member data are sourced from the CMS. No schema migration or new dependency is required.
+
+
+The production discovery audit is network-only and stores a weekly JSON report in workflow artifacts. IndexNow is operator-driven, validates public URL shapes and ownership proof before POSTing; it never runs during GET, build or initialisation, and requires no secret or database migration.
