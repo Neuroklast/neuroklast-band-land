@@ -5,6 +5,14 @@ const AGENTS = ['Mozilla/5.0', 'OAI-SearchBot/1.0', 'ChatGPT-User/1.0', 'Perplex
 export function sitemapReleasePaths(xml) {
   return [...new Set([...xml.matchAll(/<loc>https:\/\/neuroklast\.net(\/releases\/[a-f0-9-]{36})<\/loc>/gi)].map(match => match[1]))]
 }
+export function canonicalMatches(body, expected) {
+  return [...body.matchAll(/<link\b[^>]*>/gi)].some(([tag]) => {
+    const rel = /\brel=["']([^"']+)["']/i.exec(tag)?.[1]
+    const href = /\bhref=["']([^"']+)["']/i.exec(tag)?.[1]
+    if (rel?.toLowerCase() !== 'canonical' || !href) return false
+    try { return new URL(href).href === new URL(expected).href } catch { return false }
+  })
+}
 export async function audit(fetchImpl = fetch) {
   const results = []
   const checkedAt = new Date().toISOString()
@@ -24,12 +32,12 @@ export async function audit(fetchImpl = fetch) {
   const ordinary = AGENTS[0]
   const xml = await check('/sitemap.xml', ordinary, (body, headers) => !headers.get('content-type')?.includes('xml') || !body.includes('<urlset') ? 'Not a sitemap' : !sitemapReleasePaths(body).length ? 'No release detail URLs' : null)
   const detail = xml ? sitemapReleasePaths(xml)[0] : null
-  const verifyHtml = (body, headers) => !headers.get('content-type')?.includes('text/html') || !/<script[^>]+type=["']application\/ld\+json["']/i.test(body) ? 'Missing HTML or JSON-LD' : /<meta[^>]+name=["']robots["'][^>]+content=["'][^"']*noindex/i.test(body) ? 'HTML noindex' : null
+  const verifyHtml = (body, headers, path = '/') => !headers.get('content-type')?.includes('text/html') || !/<script[^>]+type=["']application\/ld\+json["']/i.test(body) ? 'Missing HTML or JSON-LD' : /<meta[^>]+name=["']robots["'][^>]+content=["'][^"']*noindex/i.test(body) ? 'HTML noindex' : !canonicalMatches(body, ORIGIN + path) ? 'Missing or wrong canonical' : null
   for (const agent of AGENTS) {
     await check('/robots.txt', agent, body => !body.includes('Sitemap: https://neuroklast.net/sitemap.xml') || /^Disallow:\s*\/\s*$/im.test(body) ? 'Missing sitemap or global block' : null)
     await check('/llms.txt', agent, body => !body.includes('# NEUROKLAST') || /^\s*<!doctype html/i.test(body) ? 'Missing machine-readable guide' : null)
     await check('/', agent, verifyHtml)
-    if (detail) await check(detail, agent, (body, headers) => verifyHtml(body, headers) || !/Music(?:Album|Recording)/.test(body) ? 'Missing release HTML/JSON-LD' : null)
+    if (detail) await check(detail, agent, (body, headers) => verifyHtml(body, headers, detail) || !/Music(?:Album|Recording)/.test(body) ? 'Missing release HTML/JSON-LD' : null)
   }
   return { checkedAt, limitation: 'User-agent simulation, not verification of authentic bot IP, indexing or AI recommendations', results, ok: results.every(row => row.ok) }
 }

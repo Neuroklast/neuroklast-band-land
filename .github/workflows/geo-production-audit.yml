@@ -16,7 +16,7 @@ jobs:
       - name: Test discovery tools without network
         run: npm run test:geo-tools
       - name: Check public production crawlability (no build)
-        run: npm run geo:audit > geo-report.json
+        run: npm run --silent geo:audit > geo-report.json
       - name: Retain audit evidence
         if: always()
         uses: actions/upload-artifact@v4

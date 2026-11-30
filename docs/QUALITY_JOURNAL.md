@@ -130,3 +130,5 @@ Chronological and append-only record of source changes. The CI check validates n
 - Failure path: Audit exits nonzero for crawler errors or invalid content; IndexNow fails closed on ownership failure and provider rejection; 200/202 is acceptance, never indexing success.
 - Docs updated: Architecture, SEO, workflow, QA and changelog with explicit release and monitoring limitations.
 - Residual risk: Scheduled workflow and real IndexNow requests require deployment and operator verification. Automatic CMS-triggered submissions and measured AI citations remain separate work; user-agent simulation does not establish real bot identity.
+
+Audit follow-up: write silent npm output as valid JSON and require matching absolute HTML canonical links; added a corresponding negative and positive regression test. Tests remain unexecuted locally.

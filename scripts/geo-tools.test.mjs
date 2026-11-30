@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { changedUrls, submitIndexNow } from './indexnow.mjs'
-import { audit, sitemapReleasePaths } from './geo-audit.mjs'
+import { audit, sitemapReleasePaths, canonicalMatches } from './geo-audit.mjs'
 test('IndexNow canonicalizes and deduplicates changed public URLs', () => {
   assert.deepEqual(changedUrls(['/news/hello', 'https://neuroklast.net/news/hello']), ['https://neuroklast.net/news/hello'])
   for (const path of ['/admin', '/api/sitemap', 'https://other.example/news/a', '/news/a?x=1', '/news/a#fragment', '/plugins/a/checkout']) {
@@ -28,4 +28,10 @@ test('production audit fails on blocked bots and fake sitemap', async () => {
   assert.equal(report.ok, false)
   assert.ok(report.results.every(row => !row.ok))
   assert.deepEqual(sitemapReleasePaths('<loc>https://other.example/releases/12345678-1234-1234-1234-123456789abc</loc>'), [])
+})
+
+test('audit checks absolute canonical URLs rather than just status 200', () => {
+  assert.equal(canonicalMatches('<link href="https://neuroklast.net/releases" rel="canonical"/>', 'https://neuroklast.net/releases'), true)
+  assert.equal(canonicalMatches('<link href="https://other.example/" rel="canonical"/>', 'https://neuroklast.net/'), false)
+  assert.equal(canonicalMatches('<link href="/" rel="canonical"/>', 'https://neuroklast.net/'), false)
 })
