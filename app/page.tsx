@@ -33,9 +33,9 @@ import { ContactSection } from './_components/public/ContactSection'
 import { parseLookId } from '@/lib/looks'
 import { parseHeroPowerGlitch } from '@/lib/hero-glitch-config'
 import {
-  DEFAULT_SITE_BACKGROUND_VIDEO,
   parseBackgroundVideoEnabled,
   parseBackgroundVideoOpacity,
+  DEFAULT_BACKGROUND_IMAGE_OPACITY,
   resolveSiteBackgroundVideoSrc,
 } from '@/lib/background-config'
 import { SectionErrorBoundary } from '@/components/SectionErrorBoundary'
@@ -422,6 +422,10 @@ export default async function HomePage() {
 
   // Build slots for the mandatory PageLayout (AGENTS §6)
   const backgroundConfig = getConfig(configRows, 'background')
+  const configuredBackgroundImage = resolvePublicAssetUrl(
+    typeof backgroundConfig.storage_path === 'string' ? backgroundConfig.storage_path : null,
+    typeof backgroundConfig.url === 'string' ? backgroundConfig.url : null,
+  )
   const configuredVideoSrc = resolveSiteBackgroundVideoSrc(
     backgroundConfig.video_storage_path,
     backgroundConfig.video_url,
@@ -431,7 +435,9 @@ export default async function HomePage() {
       <LookBackground
         lookId={lookId}
         siteName={siteName}
-        videoUrl={configuredVideoSrc ?? DEFAULT_SITE_BACKGROUND_VIDEO}
+        imageUrl={configuredBackgroundImage ?? undefined}
+        imageOpacity={parseBackgroundVideoOpacity(backgroundConfig.backgroundImageOpacity, DEFAULT_BACKGROUND_IMAGE_OPACITY)}
+        videoUrl={configuredVideoSrc}
         videoOpacity={parseBackgroundVideoOpacity(backgroundConfig.backgroundVideoOpacity)}
         videoEnabled={parseBackgroundVideoEnabled(backgroundConfig.backgroundVideoEnabled, true)}
       />
@@ -788,4 +794,3 @@ export default async function HomePage() {
     </PageLayout>
   )
 }
-

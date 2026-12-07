@@ -1,5 +1,12 @@
 # QA checklist
 
+## Background and former members
+
+- [ ] Save a site-wide image in admin. Verify it on the public desktop page (without configured video) and on mobile (no MP4 request).
+- [ ] Verify a configured desktop video still works, and a media failure reveals the saved image.
+- [ ] After applying the additive schema, mark an already-hidden profile Former and verify it stays hidden. Explicitly show a test profile, verify the former list, then hide again; retain photo and biography.
+
+
 ## Plugin admin API error contracts (2026-11-15)
 
 - [ ] Missing sign-in returns 401; missing admin permission or MFA returns 403, with the existing MFA remediation text.

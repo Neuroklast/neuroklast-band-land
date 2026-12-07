@@ -1,5 +1,10 @@
 # Architecture & Code Structure
 
+## Public background and roster ownership
+
+The homepage resolves both saved image and video via the shared R2 helpers before using the existing public compositor; mobile retains a static asset and never loads the desktop background MP4. Membership status classifies already-visible rows and must never replace the public visibility filter. Apply the additive schema before deploying new reads.
+
+
 ## Mandatory architecture quality
 
 **No lazy or dirty fixes, under any circumstances.** A change must repair the owning architectural boundary, not patch the nearest component until the visible symptom disappears. Apply the canonical [engineering standard](../../AGENTS.md#mandatory-engineering-standard-no-quick-fixes).

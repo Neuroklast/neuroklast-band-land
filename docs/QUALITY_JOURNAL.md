@@ -110,3 +110,12 @@ Chronological and append-only record of source changes. The CI check validates n
 - Failure path: Stale write matches no draft row and must never overwrite a newer revision or issued invoice. Other DB errors must still surface rather than becoming a false conflict.
 - Docs updated: Billing architecture, operations, changelog, QA checklist, development log and this quality journal.
 - Residual risk: No live browser reproduction is completed; the change must pass CI, and original issued invoice `RE-2026-000001` cannot be rebranded by overwriting its stored PDF.
+
+## 2026-12-07 | Restore site background and archive band membership
+- Scope: Public homepage compositor, members CMS, public viewer projection and additive membership schema.
+- Root cause: The public compositor only received video props; the member record conflated display with current membership.
+- Owner: Homepage resolves saved media; existing compositor owns responsive display. Members table owns status, while the existing public visibility policy is unchanged.
+- Tests: Reproduced four broken image branches in the active React compositor; verified desktop override, compact image fallback, failed-video recovery and status persistence on synthetic rows.
+- Failure path: A broken configured video reveals the image; a hidden former profile does not enter the public projection; invalid status values are rejected.
+- Docs updated: Architecture, admin, security, changelog and QA checklist.
+- Residual risk: Preview and production need the additive schema before rendering the new app; verify the exact deployed revision and live public URL.

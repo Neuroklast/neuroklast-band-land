@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   DEFAULT_BACKGROUND_VIDEO_OPACITY,
+  DEFAULT_BACKGROUND_IMAGE_OPACITY,
   DEFAULT_SITE_BACKGROUND_VIDEO,
   parseBackgroundVideoOpacity,
 } from '@/lib/background-config'
@@ -14,16 +15,23 @@ export function SiteBgVideo({
   src,
   opacity,
   enabled = true,
+  imageUrl,
+  imageOpacity,
 }: {
   src?: string
   opacity?: number
   enabled?: boolean
+  imageUrl?: string
+  imageOpacity?: number
 }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const { lenis } = useLenisContext()
   const [on, setOn] = useState(false)
   const [compact, setCompact] = useState(false)
-  const videoSrc = src?.trim() || DEFAULT_SITE_BACKGROUND_VIDEO
+  const [failedVideoSrc, setFailedVideoSrc] = useState<string>()
+  const videoSrc = src?.trim() || (imageUrl ? undefined : DEFAULT_SITE_BACKGROUND_VIDEO)
+  const showVideo = Boolean(enabled && on && videoSrc && failedVideoSrc !== videoSrc)
+  const staticOpacity = parseBackgroundVideoOpacity(imageOpacity, DEFAULT_BACKGROUND_IMAGE_OPACITY)
   const videoOpacity = parseBackgroundVideoOpacity(opacity, DEFAULT_BACKGROUND_VIDEO_OPACITY)
 
   useEffect(() => {
@@ -43,12 +51,9 @@ export function SiteBgVideo({
   }, [enabled])
 
   useEffect(() => {
-    if (!on) return
+    if (!showVideo) return
     const video = videoRef.current
     if (!video) return
-
-    const onError = () => setOn(false)
-    video.addEventListener('error', onError)
 
     const detach = attachScrollVideoSync({
       video,
@@ -67,17 +72,23 @@ export function SiteBgVideo({
       minDeltaSec: 1 / 30,
     })
 
-    return () => {
-      video.removeEventListener('error', onError)
-      detach()
-    }
-  }, [on, lenis])
-
-  if (!enabled) return null
+    return detach
+  }, [showVideo, videoSrc, lenis])
 
   return (
     <>
-      {compact ? (
+      <div
+        aria-hidden
+        data-draft-target="bg-image"
+        className="pointer-events-none fixed inset-0 bg-cover bg-center bg-no-repeat"
+        style={{
+          zIndex: 'var(--z-bg-image)',
+          display: imageUrl && !showVideo ? undefined : 'none',
+          backgroundImage: imageUrl ? `url(${JSON.stringify(imageUrl)})` : undefined,
+          opacity: staticOpacity,
+        }}
+      />
+      {compact && enabled && !imageUrl ? (
         <div
           aria-hidden
           data-draft-target="bg-mobile-static"
@@ -89,7 +100,7 @@ export function SiteBgVideo({
           }}
         />
       ) : null}
-      {on ? <div
+      {showVideo ? <div
       aria-hidden
       className="pointer-events-none fixed inset-0"
       data-draft-target="bg-video-wrap"
@@ -99,6 +110,7 @@ export function SiteBgVideo({
         key={videoSrc}
         ref={videoRef}
         src={videoSrc}
+        onError={() => setFailedVideoSrc(videoSrc)}
         muted
         playsInline
         preload="metadata"

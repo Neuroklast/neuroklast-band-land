@@ -1,5 +1,10 @@
 # Security & GDPR
 
+## Former member visibility
+
+Former is a membership state, not publication permission. Keep the existing anonymous RLS and homepage visibility filter. A legacy importer must not update or delete a former profile or implicitly publish an existing profile. Membership changes via MCP retain existing editorial approval and MFA.
+
+
 ## Security and audit completeness: never use dirty fixes
 
 The [mandatory root-cause engineering standard](../../AGENTS.md#mandatory-engineering-standard-no-quick-fixes) applies especially to auth, MFA, financial transactions, licences, customer data and auditing. **No silent security or audit failures, fake success responses, disabled guards, local-only security evidence or ad hoc bypasses.** Check returned Supabase `error` objects, not just thrown exceptions. Design atomic, audited mutations or a durable, monitored outbox when events cannot be committed together.
