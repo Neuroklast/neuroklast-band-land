@@ -42,6 +42,21 @@ export function buildContentSecurityPolicy({ isDev = false } = {}) {
   ].join('; ')
 }
 
+/**
+ * A dedicated, same-origin Worker uses its own response CSP. The single-threaded
+ * core needs WebAssembly compilation, not JavaScript eval or child workers.
+ * Only the exact authenticated worker asset receives this policy.
+ */
+export const ADMIN_VIDEO_WORKER_PATH = '/api/admin/ffmpeg/814.ffmpeg.js'
+export const ADMIN_VIDEO_WORKER_CSP = [
+  "default-src 'none'",
+  "script-src 'self' 'wasm-unsafe-eval'",
+  "connect-src 'self'",
+  "worker-src 'none'",
+  "base-uri 'none'",
+  "frame-ancestors 'none'",
+].join('; ')
+
 export function buildSecurityHeaders({ isDev = false } = {}) {
   return [
     { key: 'Content-Security-Policy', value: buildContentSecurityPolicy({ isDev }) },

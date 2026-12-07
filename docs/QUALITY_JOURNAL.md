@@ -119,3 +119,12 @@ Chronological and append-only record of source changes. The CI check validates n
 - Failure path: A broken configured video reveals the image; a hidden former profile does not enter the public projection; invalid status values are rejected.
 - Docs updated: Architecture, admin, security, changelog and QA checklist.
 - Residual risk: Preview and production need the additive schema before rendering the new app; verify the exact deployed revision and live public URL.
+
+## 2026-12-07 | Repair the protected video encoder policy
+- Scope: Admin FFmpeg Worker response headers and a local browser encoding smoke test.
+- Root cause: The shared production page CSP also governs the separate Worker and prevents its WebAssembly module from compiling.
+- Owner: Next header configuration uses the shared security module with a dedicated exact Worker route.
+- Tests: Real Chromium and bundled FFmpeg reject the old policy and encode a tiny synthetic MP4 with the new one; route tests preserve private authorization.
+- Failure path: Failed or unauthorized requests receive no executable encoder bytes; public routes never gain the Worker exception.
+- Docs updated: Security, QA checklist, operational workflow and changelog.
+- Residual risk: Live protected upload must still be confirmed in a real administrator session; local browser verification does not write to storage.

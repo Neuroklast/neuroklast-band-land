@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Fix admin background-video optimization by permitting WebAssembly only inside the protected FFmpeg worker. The public website policy is unchanged.
+
 - Restore the saved site background image on the homepage, including compact screens and unavailable video.
 - Add former member profiles, independent of website visibility and preserved across legacy imports.
 - Bump vulnerable npm dependencies without disabling the audit gate.
