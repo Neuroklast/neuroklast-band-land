@@ -8,6 +8,7 @@ import { revalidatePath } from 'next/cache'
 import { preferR2StoragePath } from '@/lib/r2-image-preference'
 import { safeExternalUrlOptional } from '@/lib/safe-external-url'
 import { z } from 'zod'
+import { memberStatusSchema } from '@/lib/member-status'
 
 const memberInputSchema = z.object({
   name: z.string().min(1),
@@ -17,6 +18,7 @@ const memberInputSchema = z.object({
   photo_url: safeExternalUrlOptional.transform((v) => (v === '' ? null : v)),
   display_order: z.coerce.number().optional().default(0),
   active: z.coerce.boolean().optional(),
+  membership_status: memberStatusSchema.optional(),
 })
 
 function parseFormData(formData: FormData) {
@@ -24,10 +26,11 @@ function parseFormData(formData: FormData) {
     name: formData.get('name'),
     role: formData.get('role') || null,
     bio: formData.get('bio') || null,
-    photo_storage_path: formData.get('photo_storage_path') || null,
-    photo_url: formData.get('photo_url') || null,
+    photo_storage_path: formData.get('photo_storage_path') ?? undefined,
+    photo_url: formData.get('photo_url') ?? undefined,
     display_order: formData.get('display_order') || 0,
     active: formData.get('active'),
+    membership_status: formData.get('membership_status') ?? undefined,
   }
 }
 

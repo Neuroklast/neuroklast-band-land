@@ -91,6 +91,11 @@ CREATE TABLE IF NOT EXISTS public.members (
   created_at timestamptz DEFAULT now()
 );
 
+-- Additive for projects with an existing members table. Do not change visibility.
+ALTER TABLE public.members
+  ADD COLUMN IF NOT EXISTS membership_status text NOT NULL DEFAULT 'current'
+  CONSTRAINT members_membership_status_check CHECK (membership_status IN ('current', 'former'));
+
 -- ─── social_links ────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS public.social_links (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -2203,7 +2208,7 @@ BEGIN
       WHEN 'gigs' THEN allowed_fields := ARRAY['title','event_date','venue','city','country','ticket_url','festival_name','description','gig_type','status','sold_out','supporting_artists','event_links','photo_storage_path','photo_url','active'];
       WHEN 'releases' THEN allowed_fields := ARRAY['title','type','release_date','description','cover_storage_path','cover_url','streaming_links','tracks','custom_links','artists','active','display_order'];
       WHEN 'bio' THEN allowed_fields := ARRAY['content','achievements','collabs'];
-      WHEN 'members' THEN allowed_fields := ARRAY['name','role','bio','photo_storage_path','photo_url','display_order','active'];
+      WHEN 'members' THEN allowed_fields := ARRAY['name','role','bio','photo_storage_path','photo_url','display_order','active','membership_status'];
       WHEN 'gallery' THEN allowed_fields := ARRAY['alt','caption','display_order','active'];
       WHEN 'media_downloads' THEN allowed_fields := ARRAY['title','description','category','display_order','active'];
       WHEN 'partners' THEN allowed_fields := ARRAY['name','url','category','description','socials','display_order','active','logo_white'];

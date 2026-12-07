@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
+import type { MemberStatus } from '@/lib/member-status'
 import { unstable_cache } from 'next/cache'
 import { createPublicClient } from '@/lib/supabaseServer'
 import { resolveImageUrl, resolvePublicAssetUrl } from '@/lib/r2'
@@ -75,6 +76,7 @@ function asStringArray(value: unknown): string[] {
 }
 interface MemberRow {
   id: string
+  membership_status: MemberStatus
   name: string
   role: string | null
   bio: string | null
@@ -178,7 +180,7 @@ async function fetchAll() {
       supabase.from('site_config').select('key, value'),
       // maybeSingle: empty bio table is not an error (single() would log PGRST116)
       supabase.from('bio').select('content, achievements, collabs').limit(1).maybeSingle(),
-      supabase.from('members').select('id, name, role, bio, photo_storage_path, photo_url').eq('active', true).order('display_order', { ascending: true }),
+      supabase.from('members').select('id, name, role, bio, photo_storage_path, photo_url, membership_status').eq('active', true).order('display_order', { ascending: true }),
       supabase.from('gigs').select('id, title, venue, city, country, event_date, ticket_url, festival_name, description, gig_type, status, sold_out, photo_storage_path, photo_url, event_links').eq('active', true).order('event_date', { ascending: true }),
       supabase.from('partners').select('id, name, url, logo_storage_path, logo_url, category, logo_white, description, socials').eq('active', true).order('display_order', { ascending: true }),
       supabase.from('music_highlights').select('id, title, youtube_url, description').eq('active', true).order('display_order', { ascending: true }),
@@ -579,6 +581,7 @@ export default async function HomePage() {
                   members={members.map((member) => ({
                     id: member.id,
                     name: member.name,
+                    membershipStatus: member.membership_status,
                     role: member.role,
                     bio: member.bio,
                     photoUrl: resolveImageUrl(member.photo_storage_path, member.photo_url),
