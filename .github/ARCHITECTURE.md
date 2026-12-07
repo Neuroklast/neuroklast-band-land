@@ -1,3 +1,11 @@
+## ADR-2026-12-07: Separate public media and membership choices
+
+**Status:** Accepted.
+**Decision:** The homepage resolves shared background assets on the server and passes the saved image plus optional video to its existing lightweight compositor. The default video is used only if neither asset is configured. Public membership uses its own DB status; the existing visibility field and RLS policy remain authoritative.
+**Consequences:** Small screens still request no background video. The membership schema is additive and must be present before the new app reads it. No live records change visibility during migration.
+
+---
+
 ## ADR-2026-11-16: Reject content-free contact submissions by structure
 
 **Status:** Accepted.
