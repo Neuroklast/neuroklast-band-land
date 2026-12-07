@@ -1,5 +1,10 @@
 # Security & GDPR
 
+## Admin video worker
+
+The exact authenticated FFmpeg Worker response owns a narrow policy that permits same-origin scripts and WebAssembly compilation without JavaScript eval, inline JS or nested workers. The other assets and public routes keep the standard policy. Authorization and private no-store asset delivery still apply, and FFmpeg binaries remain outside the public directory.
+
+
 ## Former member visibility
 
 Former is a membership state, not publication permission. Keep the existing anonymous RLS and homepage visibility filter. A legacy importer must not update or delete a former profile or implicitly publish an existing profile. Membership changes via MCP retain existing editorial approval and MFA.

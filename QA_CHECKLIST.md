@@ -1,5 +1,10 @@
 # QA checklist
 
+## Admin background video
+
+- [ ] A signed-in admin can encode a tiny local MP4 before storage upload. The Worker has one scoped CSP with WebAssembly compilation, no JS eval and only same-origin scripts.
+- [ ] Public routes and the other FFmpeg assets retain the existing CSP; anonymous Worker requests remain forbidden.
+
 ## Background and former members
 
 - [ ] Save a site-wide image in admin. Verify it on the public desktop page (without configured video) and on mobile (no MP4 request).
