@@ -485,7 +485,7 @@ export function reconcileImportedMembers(
     const idx = exact >= 0 ? exact : unused.findIndex(entry => nameKey(entry.name) === name)
     if (idx < 0) return [row]
     const match = unused.splice(idx, 1)[0]
-    const patch = { ...row, id: match.id }
+    const patch: SiteConfigContentRow = { ...row, id: match.id }
     delete patch.active
     matchedIds.add(match.id)
     return [patch]
