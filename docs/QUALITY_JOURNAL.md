@@ -74,3 +74,12 @@ Chronological and append-only record of source changes. The CI check validates n
 - Database: Applied billing-only changes on the connected Supabase instance as migration versions `20261117125004` and `20261117125509`. Per the enforced single-schema architecture, the **only repository source is `supabase/schema.sql`**, not a `supabase/migrations` directory. No existing shop tables were modified. The Supabase client-role privilege checks are negative and service-role checks positive.
 - Tests: CI PostgreSQL tests apply the single canonical schema twice and check payment/number security and direct client role revocation. Infrastructure smoke test used a disposable R2 object; no real invoice data.
 - Residual risk: PR not merged, no end-to-end production admin use, no retention lock, backup/restore, complete GoBD process validation or tax owner approval. Real invoices and number-series activation remain deliberately unperformed.
+
+## 2026-12-11 | Record checkout 7 workflow security contract
+- Scope: GitHub Actions checkout 7 dependency update and its pull request security defaults.
+- Root cause: Checkout 7 tightens fork pull request checkout restrictions for privileged events, protecting against untrusted code execution.
+- Owner: Repository maintainers own workflow action compatibility and security defaults.
+- Tests: Repeat CI and documentation gate; verify the checkout ref and PR diff base are correct.
+- Failure path: Failed setup, checkout or validation blocks release; do not bypass the checks.
+- Docs updated: Quality journal and workflow operations guide document this upgrade.
+- Residual risk: Privileged workflows relying on fork PR checkout may intentionally fail under the new safety defaults.
