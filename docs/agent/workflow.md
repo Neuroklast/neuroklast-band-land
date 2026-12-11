@@ -142,3 +142,6 @@ Preserve checkout's safer fork PR restrictions. Do not opt in to unsafe pull_req
 
 ### setup-node 7 workflow compatibility
 Keep the workflow's Node version and npm ci lockfile installation explicit; do not enable prerelease Node selection or change cache trust implicitly.
+
+### setup-java 6 workflow compatibility
+Keep the configured JDK distribution and version unchanged. The setup-java action version is not the selected Java version. Verify KoSIT validation actually executes.

@@ -210,3 +210,12 @@ Chronological and append-only record of source changes. The CI check validates n
 - Failure path: Failed setup, checkout or validation blocks release; do not bypass the checks.
 - Docs updated: Quality journal and workflow operations guide document this upgrade.
 - Residual risk: Runner runtime and package-manager cache changes could affect dependency installation.
+
+## 2026-12-11 | Record compatibility contract for setup-java 6
+- Scope: GitHub Actions dependency update setup-java 6 in pull request #648 and its CI consumer contract.
+- Root cause: The action major upgrade changes implementation runtime and must preserve the Java distribution, configured JDK and cache contract.
+- Owner: Repository maintainers own workflow action compatibility and security defaults.
+- Tests: Repeat the billing KoSIT workflow and verify JDK provisioning and validator execution.
+- Failure path: Failed setup, checkout or validation blocks release; do not bypass the checks.
+- Docs updated: Quality journal and workflow operations guide document this upgrade.
+- Residual risk: Self-hosted runner compatibility and any Java cache behavior changes need confirmation.
