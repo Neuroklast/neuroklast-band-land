@@ -138,3 +138,12 @@ Chronological and append-only record of source changes. The CI check validates n
 - Operations: Apply additive schema first, deploy app second; rollback app first. Historical messages retained.
 - Docs updated: CHANGELOG.md, QA_CHECKLIST.md, docs/CONTACT_SPAM_PROTECTION.md, docs/agent/security.md, docs/agent/architecture.md, .github/ARCHITECTURE.md and bilingual contact privacy copy.
 - Residual risk: Self-reported sender identity and direct mailbox traffic are outside authentication and scope; local build, CI and production smoke checks pending.
+
+## 2026-12-11 | Record compatibility contract for setup-node 7
+- Scope: GitHub Actions dependency update setup-node 7 in pull request #640 and its CI consumer contract.
+- Root cause: The action upgrade changes its implementation and Node provisioning behavior; the workflow's selected Node version must remain explicit.
+- Owner: Repository maintainers own workflow action compatibility and security defaults.
+- Tests: Repeat CI with npm ci, lint, typecheck and unit tests, verifying the selected Node version and lockfile-based cache.
+- Failure path: Failed setup, checkout or validation blocks release; do not bypass the checks.
+- Docs updated: Quality journal and workflow operations guide document this upgrade.
+- Residual risk: Runner runtime and package-manager cache changes could affect dependency installation.
