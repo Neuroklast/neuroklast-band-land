@@ -183,3 +183,12 @@ Chronological and append-only record of source changes. The CI check validates n
 - Failure path: Failed dependency installation, typecheck or tests block release; do not skip the checks.
 - Docs updated: Quality journal for this upgrade.
 - Residual risk: Browser form interactions and async error mapping require smoke verification.
+
+## 2026-12-11 | Record compatibility contract for jest-dom 8
+- Scope: Dependency update jest-dom 8 in pull request #652 and its existing consumer contract.
+- Root cause: The matcher package drops support for Vitest below version 5; the application already declares Vitest 5.
+- Owner: Repository maintainers own dependency compatibility and lockfile or workflow consistency.
+- Tests: Existing CI and KoSIT validation passed on the dependency head; repeat on the new head, including DOM matcher assertions.
+- Failure path: Failed dependency installation, typecheck or tests block release; do not skip the checks.
+- Docs updated: Quality journal for this upgrade.
+- Residual risk: Future Vitest downgrades would violate the peer dependency contract.
