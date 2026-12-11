@@ -114,9 +114,9 @@ export async function GET(request: Request, context: RouteContext) {
       const official = product.slug === 'neurokore'
         ? await loadNeurokoreGitHubReleases() : await loadPluginGitHubReleases(product.slug)
       const github = official.find(item => item.channel === channel
-        && pluginGithubArtifactUrl(product.slug as 'neurokore' | 'neurometer' | 'neurosub' | 'neurosub', item, parsed.data.platform, parsed.data.package))
+        && pluginGithubArtifactUrl(product.slug, item, parsed.data.platform, parsed.data.package))
       if (github && (!chosen || !release || comparePublicReleaseVersions(github, release) > 0)) {
-        const url = pluginGithubArtifactUrl(product.slug as 'neurokore' | 'neurometer', github, parsed.data.platform, parsed.data.package)
+        const url = pluginGithubArtifactUrl(product.slug, github, parsed.data.platform, parsed.data.package)
         if (url) return downloadRedirect(url)
       }
     }
