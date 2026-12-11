@@ -33,17 +33,21 @@ export function LookBootScreen({
 }
 
 export function LookBackground({
+  imageUrl,
+  imageOpacity,
   videoUrl,
   videoOpacity,
   videoEnabled,
 }: {
   lookId?: string
   siteName: string
+  imageUrl?: string
+  imageOpacity?: number
   videoUrl?: string
   videoOpacity?: number
   videoEnabled?: boolean
 }) {
-  return <SiteBgVideo src={videoUrl} opacity={videoOpacity} enabled={videoEnabled} />
+  return <SiteBgVideo src={videoUrl} opacity={videoOpacity} enabled={videoEnabled} imageUrl={imageUrl} imageOpacity={imageOpacity} />
 }
 
 export function LookNav({

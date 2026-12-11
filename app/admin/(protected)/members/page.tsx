@@ -8,6 +8,8 @@ import { ConfirmDeleteButton } from '@/app/admin/_components/ConfirmDeleteButton
 import MemberForm from './MemberForm'
 import { MemberVisibilityToggle } from './MemberVisibilityToggle'
 
+import { MEMBER_STATUS_LABELS, type MemberStatus } from '@/lib/member-status'
+
 export default async function MembersPage() {
   let members: Array<{
     id: string
@@ -15,6 +17,7 @@ export default async function MembersPage() {
     role: string | null
     display_order: number
     active: boolean
+    membership_status: MemberStatus
     photo_storage_path: string | null
     photo_url: string | null
   }> = []
@@ -24,7 +27,7 @@ export default async function MembersPage() {
     const supabase = await createClient()
     const { data, error } = await supabase
       .from('members')
-      .select('id, name, role, display_order, active, photo_storage_path, photo_url')
+      .select('id, name, role, display_order, active, membership_status, photo_storage_path, photo_url')
       .order('display_order', { ascending: true })
     if (error) loadError = true
     else members = data ?? []
@@ -36,7 +39,7 @@ export default async function MembersPage() {
     <div className="max-w-3xl">
       <AdminPageHeader
         title="Band Members"
-        description="Shown in the Biography section on the public site."
+        description="Membership and website visibility are set separately. Only visible profiles appear in the Biography."
       />
       <div className="mb-8">
         <h2 className="text-sm font-medium text-zinc-400 mb-4">Add member</h2>
@@ -56,7 +59,8 @@ export default async function MembersPage() {
                   <th className="text-left py-2 pr-4">Photo</th>
                   <th className="text-left py-2 pr-4">Name</th>
                   <th className="text-left py-2 pr-4">Role</th>
-                  <th className="text-left py-2 pr-4">Status</th>
+                  <th className="text-left py-2 pr-4">Membership</th>
+                  <th scope="col" className="text-left py-2 pr-4">Visibility</th>
                   <th className="text-right py-2">Actions</th>
                 </tr>
               </thead>
@@ -82,6 +86,7 @@ export default async function MembersPage() {
                       </td>
                       <td className="py-2 pr-4 text-zinc-200">{member.name}</td>
                       <td className="py-2 pr-4 text-zinc-400">{member.role ?? '—'}</td>
+                      <td className="py-2 pr-4 text-zinc-400">{MEMBER_STATUS_LABELS[member.membership_status]}</td>
                       <td className="py-2 pr-4">
                         <MemberVisibilityToggle memberId={member.id} active={member.active ?? true} />
                       </td>

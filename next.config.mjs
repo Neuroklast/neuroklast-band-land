@@ -1,5 +1,5 @@
 /** @type {import('next').NextConfig} */
-import { buildSecurityHeaders } from './security-headers.mjs'
+import { ADMIN_VIDEO_WORKER_CSP, ADMIN_VIDEO_WORKER_PATH, buildSecurityHeaders } from './security-headers.mjs'
 
 function r2PublicHostname() {
   const host = process.env.R2_PUBLIC_HOST
@@ -62,6 +62,11 @@ const nextConfig = {
       {
         source: '/(.*)',
         headers: SECURITY_HEADERS,
+      },
+      {
+        // Next applies the last matching header. Override only this worker's CSP.
+        source: ADMIN_VIDEO_WORKER_PATH,
+        headers: [{ key: 'Content-Security-Policy', value: ADMIN_VIDEO_WORKER_CSP }],
       },
     ]
   },

@@ -1,5 +1,7 @@
 # Agent Workflow
 
+Background-video changes: copy the private assets with `node scripts/copy-ffmpeg-core.mjs`, then run `NODE_ENV=production node scripts/qa-background-video-worker.mjs /path/to/synthetic.mp4` with a tiny synthetic file and local Chromium. This fixture uses the real browser encoder and headers, but does not touch R2 or the live admin account. Confirm the production public policy and anonymous denial of the protected Worker after deploy.
+
 Rules for AI agent runs on this project. Session start + mandatory CI live in root [`AGENTS.md`](../../AGENTS.md). Never open a PR with failing checks; no `as any` / `@ts-ignore` / bare `eslint-disable` to silence errors.
 
 ---

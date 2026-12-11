@@ -111,6 +111,34 @@ Chronological and append-only record of source changes. The CI check validates n
 - Docs updated: Billing architecture, operations, changelog, QA checklist, development log and this quality journal.
 - Residual risk: No live browser reproduction is completed; the change must pass CI, and original issued invoice `RE-2026-000001` cannot be rebranded by overwriting its stored PDF.
 
+## 2026-12-07 | Restore site background and archive band membership
+- Scope: Public homepage compositor, members CMS, public viewer projection and additive membership schema.
+- Root cause: The public compositor only received video props; the member record conflated display with current membership.
+- Owner: Homepage resolves saved media; existing compositor owns responsive display. Members table owns status, while the existing public visibility policy is unchanged.
+- Tests: Reproduced four broken image branches in the active React compositor; verified desktop override, compact image fallback, failed-video recovery and status persistence on synthetic rows.
+- Failure path: A broken configured video reveals the image; a hidden former profile does not enter the public projection; invalid status values are rejected.
+- Docs updated: Architecture, admin, security, changelog and QA checklist.
+- Residual risk: Preview and production need the additive schema before rendering the new app; verify the exact deployed revision and live public URL.
+
+## 2026-12-07 | Repair the protected video encoder policy
+- Scope: Admin FFmpeg Worker response headers and a local browser encoding smoke test.
+- Root cause: The shared production page CSP also governs the separate Worker and prevents its WebAssembly module from compiling.
+- Owner: Next header configuration uses the shared security module with a dedicated exact Worker route.
+- Tests: Real Chromium and bundled FFmpeg reject the old policy and encode a tiny synthetic MP4 with the new one; route tests preserve private authorization.
+- Failure path: Failed or unauthorized requests receive no executable encoder bytes; public routes never gain the Worker exception.
+- Docs updated: Security, QA checklist, operational workflow and changelog.
+- Residual risk: Live protected upload must still be confirmed in a real administrator session; local browser verification does not write to storage.
+
+## 2026-12-11 | Contact sender and domain blocks
+- Scope: Contact Inbox, Contact Spam Filter, public contact action and additive Supabase schema.
+- Root cause: Existing blacklist matched subject/body only, so no durable sender-specific rule or inbox control existed.
+- Owner: Contact sender blocklist server module and transactional database RPC.
+- Tests: Added regression coverage for disabled word filter, exact matching, lookup/mutation failure, database privacy, idempotency and historical preservation; CI and disposable Plugin commerce contract passed for commit 9f38f2f; final revision and production verification pending.
+- Failure path: Lookup failure prevents delivery; mutation failure does not report success; audit failure rolls back rule change.
+- Operations: Apply additive schema first, deploy app second; rollback app first. Historical messages retained.
+- Docs updated: CHANGELOG.md, QA_CHECKLIST.md, docs/CONTACT_SPAM_PROTECTION.md, docs/agent/security.md, docs/agent/architecture.md, .github/ARCHITECTURE.md and bilingual contact privacy copy.
+- Residual risk: Self-reported sender identity and direct mailbox traffic are outside authentication and scope; local build, CI and production smoke checks pending.
+
 ## 2026-12-11 | Record compatibility contract for upload-artifact 7
 - Scope: Dependency update upload-artifact 7 in pull request #649 and its existing consumer contract.
 - Root cause: The major action upgrade changes its runtime and adds optional direct single-file uploads; existing archive behavior remains the intended contract.
