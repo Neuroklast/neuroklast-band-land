@@ -156,3 +156,12 @@ Chronological and append-only record of source changes. The CI check validates n
 - Failure path: Failed dependency installation, typecheck or tests block release; do not skip checks.
 - Docs updated: Quality journal documents the upgrade and its acceptance criteria.
 - Residual risk: Passing typecheck with newer declarations alone does not establish runtime compatibility.
+
+## 2026-12-11 | Record compatibility contract for globals 17
+- Scope: Dependency update globals 17 in pull request #618 and its existing consumer contract.
+- Root cause: The updated ESLint globals database changes recognized environment identifiers.
+- Owner: Repository maintainers own dependency compatibility and lockfile consistency.
+- Tests: Run lint and typecheck on the new dependency head and ensure no application runtime dependency is introduced.
+- Failure path: Failed dependency installation, typecheck or tests block release; do not skip checks.
+- Docs updated: Quality journal documents the upgrade and its acceptance criteria.
+- Residual risk: New global names could mask undefined-variable mistakes if the ESLint environment is configured too broadly.
