@@ -4,6 +4,7 @@ const state = vi.hoisted(() => ({
   config: { enabled: true, blockedWords: ['unwanted offer'] } as unknown,
   error: null as unknown,
   inserted: vi.fn(),
+  senderBlocked: vi.fn(async (_email: string): Promise<boolean> => false),
   resendKey: vi.fn(),
 }))
 
@@ -26,6 +27,8 @@ vi.mock('@/lib/neurokore/server', () => ({
     },
   }),
 }))
+
+vi.mock('@/lib/contact-sender-blocklist-server', () => ({ isContactSenderBlocked: state.senderBlocked }))
 
 vi.mock('@/lib/server-rate-limit', () => ({
   checkContactRateLimit: vi.fn(async () => true),
@@ -50,6 +53,7 @@ describe('contact spam rejection before delivery', () => {
   beforeEach(() => {
     state.config = { enabled: true, blockedWords: ['unwanted offer'] }
     state.error = null
+    state.senderBlocked.mockReset().mockResolvedValue(false)
     state.inserted.mockClear()
     state.resendKey.mockClear()
   })
@@ -75,6 +79,22 @@ describe('contact spam rejection before delivery', () => {
       'We can find you B2B clients with our outreach platform. An unwanted offer.',
     ))
     expect(result).toEqual({ error: 'spam_suspected' })
+    expect(state.inserted).not.toHaveBeenCalled()
+    expect(state.resendKey).not.toHaveBeenCalled()
+  })
+
+  it('rejects blocked senders even when the word filter is disabled', async () => {
+    state.config = { enabled: false, blockedWords: [] }
+    state.senderBlocked.mockResolvedValue(true)
+    expect(await submitContact(null, form('Booking', 'A legitimate request.'))).toEqual({ error: 'spam_suspected' })
+    expect(state.senderBlocked).toHaveBeenCalledWith('example@example.org')
+    expect(state.inserted).not.toHaveBeenCalled()
+    expect(state.resendKey).not.toHaveBeenCalled()
+  })
+
+  it('fails closed if sender blocks cannot be read', async () => {
+    state.senderBlocked.mockRejectedValue(new Error('database unavailable'))
+    expect(await submitContact(null, form('Booking', 'A legitimate request.'))).toEqual({ error: 'send_failed' })
     expect(state.inserted).not.toHaveBeenCalled()
     expect(state.resendKey).not.toHaveBeenCalled()
   })

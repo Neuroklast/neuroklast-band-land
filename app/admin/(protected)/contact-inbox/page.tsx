@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { admin, db } from '@/lib/neurokore/server'
 import { AdminPageHeader } from '@/app/admin/_components/AdminPageHeader'
 import { ContactCaseActions } from './ContactCaseActions'
+import { SenderBlockButton } from './SenderBlockButton'
+import { senderBlockTargets } from '@/lib/contact-sender-blocklist'
 
 export const dynamic = 'force-dynamic'
 
@@ -49,6 +51,7 @@ export default async function ContactInboxPage({
     <main className="space-y-6">
       <AdminPageHeader title="Contact inbox"
         description="Customer requests linked to existing orders by self-reported email. Matches help triage; they do not verify ownership." />
+      <Link href="/admin/contact-spam" className="text-sm underline">Manage sender blocks</Link>
       {errorMessage && <p role="alert" className="border border-red-700 p-4 text-red-300">{errorMessage}</p>}
       <form method="get" className="flex flex-wrap items-end gap-3 border border-zinc-700 bg-zinc-950 p-4">
         <label className="min-w-56 flex-1 text-sm text-zinc-300">
@@ -91,6 +94,10 @@ export default async function ContactInboxPage({
               </div>
               <p className="whitespace-pre-wrap break-words border-t border-zinc-800 pt-3 text-sm leading-7 text-zinc-200">{item.message}</p>
               <ContactCaseActions id={item.id} email={item.email} isClosed={Boolean(item.closed_at)} />
+              <div className="flex flex-wrap gap-3">
+                <SenderBlockButton id={item.id} kind="email" value={item.email} />
+                <SenderBlockButton id={item.id} kind="domain" value={senderBlockTargets(item.email).domain} />
+              </div>
             </article>
           )
         })}
