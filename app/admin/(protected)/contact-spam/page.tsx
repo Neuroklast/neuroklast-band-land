@@ -5,11 +5,14 @@ import {
   parseContactSpamConfig,
 } from '@/lib/contact-spam-filter'
 import { ContactSpamEditor } from './ContactSpamEditor'
+import { SenderBlockList } from './SenderBlockList'
 
 export const dynamic = 'force-dynamic'
 
-export default async function ContactSpamPage() {
+export default async function ContactSpamPage({ searchParams }: { searchParams: Promise<{ blocks?: string }> }) {
   await admin()
+  const rawPage = Number((await searchParams).blocks ?? 0)
+  const page = Number.isSafeInteger(rawPage) && rawPage >= 0 && rawPage <= 100000 ? rawPage : 0
 
   try {
     const { data, error } = await db().from('site_config')
@@ -24,6 +27,7 @@ export default async function ContactSpamPage() {
         <AdminPageHeader title="Contact spam filter"
           description="Block contact-form messages containing specified words or phrases." />
         <ContactSpamEditor initialConfig={config} />
+        <SenderBlockList page={page} />
       </main>
     )
   } catch {
