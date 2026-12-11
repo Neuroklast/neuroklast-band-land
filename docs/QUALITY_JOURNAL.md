@@ -228,3 +228,12 @@ Chronological and append-only record of source changes. The CI check validates n
 - Failure path: Failed dependency installation, typecheck or tests block release; do not skip the checks.
 - Docs updated: Quality journal and workflow operations guide for this upgrade.
 - Residual risk: Self-hosted runners must support the action runtime; artifact consumers must retain archive compatibility.
+
+## 2026-12-11 | Harden NeuroSub official download selection and document scope
+- Scope: Product-scoped official release parsing, catalog and public Windows download selection.
+- Root cause: The download handler used inconsistent type assertions, obscuring the supported NeuroSub slug, and the required owner documentation was missing.
+- Owner: lib/plugins/github-releases.ts owns official metadata validation; the download handler owns redirect selection.
+- Tests: Existing cross-product and foreign URL regression tests; CI and plugin commerce contract passed on the preceding head. Repeat after documentation changes.
+- Failure path: Disabled demos or untrusted artifact metadata must never produce a public official download redirect.
+- Docs updated: Architecture, changelog, QA checklist and quality journal.
+- Residual risk: Native signing, real artifact availability and separate R2 import remain outside the verified source changes.

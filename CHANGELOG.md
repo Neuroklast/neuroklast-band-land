@@ -341,3 +341,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Replace the temporary NK PDF monogram with the full approved red NK bold logo from the bundled brand asset for newly issued PDFs. Already issued archive objects remain unchanged.
 
 - Return stale invoice-editor submissions to the current invoice with an explicit conflict explanation rather than surfacing optimistic-concurrency rejections as HTTP 500. Preserve immutable issued invoices and do not auto-retry conflicting changes.
+
+### NeuroSub release integration
+- Support product-scoped official NeuroSub release metadata and Windows download redirects when demo downloads are enabled. Licensing support does not redirect to another plugin's account.
