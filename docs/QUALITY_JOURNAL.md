@@ -219,3 +219,12 @@ Chronological and append-only record of source changes. The CI check validates n
 - Failure path: Failed setup, checkout or validation blocks release; do not bypass the checks.
 - Docs updated: Quality journal and workflow operations guide document this upgrade.
 - Residual risk: Self-hosted runner compatibility and any Java cache behavior changes need confirmation.
+
+## 2026-12-11 | Record compatibility contract for upload-artifact 7
+- Scope: Dependency update upload-artifact 7 in pull request #649 and its existing consumer contract.
+- Root cause: The major action upgrade changes its runtime and adds optional direct single-file uploads; existing archive behavior remains the intended contract.
+- Owner: Repository maintainers own dependency compatibility and lockfile or workflow consistency.
+- Tests: Existing CI and KoSIT validation passed; verify artifact upload and download on the new head.
+- Failure path: Failed dependency installation, typecheck or tests block release; do not skip the checks.
+- Docs updated: Quality journal and workflow operations guide for this upgrade.
+- Residual risk: Self-hosted runners must support the action runtime; artifact consumers must retain archive compatibility.
