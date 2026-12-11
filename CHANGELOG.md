@@ -8,6 +8,38 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Add independent exact sender and domain blocks to Contact Inbox, with removal in Contact Spam Filter and server-side enforcement before storage or delivery.
+
+- Fix admin background-video optimization by permitting WebAssembly only inside the protected FFmpeg worker. The public website policy is unchanged.
+
+- Restore the saved site background image on the homepage, including compact screens and unavailable video.
+- Add former member profiles, independent of website visibility and preserved across legacy imports.
+- Bump vulnerable npm dependencies without disabling the audit gate.
+
+- Reject contact-form submissions containing only the same standalone URL in subject and body, including automated colon-wrapped echoes. Do not persist them or send them through Resend; preserve ordinary enquiries with links. Add regression tests and document the seven-message inbox review.
+
+- Enforce living architecture documentation through a new pull-request CI gate, quality baseline and evidence journal.
+
+- Correct the legacy Activity Log contract: browser-only history is labeled as personal, optional and not a verified administrative/security audit trail. No persisted audit assurances are inferred from localStorage.
+
+- Classify plugin admin API errors by cause (unauthorized, MFA/forbidden, validation, conflict, rate limit, payload too large, unavailable backend and internal failure) instead of returning HTTP 400 for every failure. Product overview and artifact deletion no longer ignore partial Supabase query errors.
+
+
+- Split 54 server-side admin command descriptors from local executable actions, remove their misleading no-op success handlers and delete the forged Supabase action context. Server actions now call a typed, pure validation contract and remain responsible for actual mutations. The legacy dispatcher refuses to pretend a server command was executed.
+
+- Repair admin data-read contracts: Look & Feel, Sections, Bio and Analytics no longer display editable empty defaults or zeroed analytics after backend failures. Show a non-editable error state with retry; preserve actual empty results.
+- Consolidate public release SELECT into the shared repository backed by the verified live schema, remove duplicate error-message-based schema guessing, and render an explicit unavailable state for discography load failures.
+- Remove expired branch-only NEUROKORE preview diagnostic code and enforce a CI route-coverage contract for strict MFA-protected admin pages.
+
+
+- Remove obsolete Supabase Storage-to-R2 migration, legacy dashboard scan, and automatic R2 reconcile at production server start. Keep R2 media operations intact and make reconciliation explicitly admin-triggered; GET preview can no longer write database rows.
+
+- Establish a mandatory no-quick-fixes engineering policy for all agents and reviewers, with documented root-cause, regression, persistence and observability checks. Add the 2026-11-15 architecture debt audit and correct outdated README claims about production schema application. This commit documents findings; it does not implement the listed remediation work.
+
+- Centralize MFA navigation in the authenticated admin proxy, with a shared route policy and assurance check. Contact Inbox, Contact Spam Filter, Plugin Orders, Privacy, Withdrawals, Beta Diagnostics and Soundpack editing all open the existing MFA challenge instead of a generic server error when AAL2 is missing. Preserve search parameters and refreshed auth cookies without redirecting API/form requests; retain server-side authorization and MFA enforcement.
+
+- Add an admin-managed contact spam word/phrase blacklist. The contact server action rejects matches before persistence or email delivery, with an explicit localized error and a legal-notice contact alternative. Existing honeypot and rate limits remain in place. The blacklist configuration is protected from anonymous reads by a dedicated Supabase RLS policy adjustment.
+
 - News sharing now serves the article's own R2 cover as a first-party, crawler-friendly 1200×630 JPEG for Open Graph and Twitter/large-card previews. Cache-busted by cover filename; missing covers fall back to the site's default image. Cover edits and visibility changes invalidate the preview route.
 
 - Add drag-and-drop news ordering in `/admin/news`, with mouse/touch and keyboard handles, auto-save, failure rollback and atomic conflict-safe ordering. The homepage now honors the saved order rather than publication date. New posts appear first, and numeric order inputs have been removed from news forms.
@@ -285,6 +317,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Unused import warnings in the refactored hook (`toggleSection`, `reorderSections`,
   `SOCIAL_LINKS_INITIAL` were imported but not needed in the hook file; they are now
   imported only in the step components that use them).
+
+
+## Unreleased | 2026-11-17
+- Add an MFA-protected direct-seller invoicing domain in the admin area with customer records, draft invoices, transactionally allocated annual invoice numbers, payment ledger and locked issued snapshots.
+- Add basic PDF 1.4, editable ODT and Flat OpenDocument Text exports in a separate private R2 billing bucket; these are *not* E-Rechnung/PDF-A outputs.
+- Extend existing OAuth/MCP with customer and draft tools plus independently approved issuance/payment requests. Keep Stripe Managed Payments customer invoicing separate.
+- Add tax/format scope documentation, tests and explicit production release gates. This feature is not yet verified in production.
+
+- Harden invoice numbering by requiring per-year administrative confirmation of existing number ranges, add filtered ledgers and reconciliation CSV, and add disposable PostgreSQL financial contract tests in CI.
+
+- Prevent duplicate manual payment records from repeated browser submissions by using transactional payment idempotency keys and regression coverage.
+
+- Introduce experimental XRechnung 3.0 UBL XML, buyer reference and seller contacts, admin/MCP preflight, immutable XML archiving and pinned official KoSIT CI checks. The independent-validator and tax approval gate remains mandatory.
+
+
+- Provision a dedicated EU R2 bucket for invoice archives and apply two billing-specific database changes remotely with explicit default-role permission revocation, keeping the repository's canonical-only `supabase/schema.sql` discipline. The feature remains a draft until the production release gates pass.
+
+
+- Brand new customer-facing billing PDFs with the canonical NK vector logo, legible A4 invoice layout, paginated position table and payment summary while retaining deterministic offline generation.
+
+- Fix authenticated PDF/ODT/FODT/XRechnung downloads by serving checksum-verified private R2 archive bytes through the same-origin admin API rather than redirecting browsers to presigned S3 URLs. Use native links instead of Next.js RSC navigation for documents.
+- Replace the temporary NK PDF monogram with the full approved red NK bold logo from the bundled brand asset for newly issued PDFs. Already issued archive objects remain unchanged.
+
+- Return stale invoice-editor submissions to the current invoice with an explicit conflict explanation rather than surfacing optimistic-concurrency rejections as HTTP 500. Preserve immutable issued invoices and do not auto-retry conflicting changes.
 
 ### NeuroSub release integration
 - Support product-scoped official NeuroSub release metadata and Windows download redirects when demo downloads are enabled. Licensing support does not redirect to another plugin's account.

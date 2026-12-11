@@ -1,5 +1,5 @@
 /** @type {import('next').NextConfig} */
-import { buildSecurityHeaders } from './security-headers.mjs'
+import { ADMIN_VIDEO_WORKER_CSP, ADMIN_VIDEO_WORKER_PATH, buildSecurityHeaders } from './security-headers.mjs'
 
 function r2PublicHostname() {
   const host = process.env.R2_PUBLIC_HOST
@@ -12,25 +12,6 @@ function r2PublicHostname() {
 }
 
 const r2Hostname = r2PublicHostname()
-
-// Temporary branch-only diagnostics: report readiness without revealing credentials.
-if (process.env.VERCEL_ENV === 'preview' &&
-  process.env.VERCEL_GIT_COMMIT_REF === 'chore/neurokore-sandbox-preflight-20261027') {
-  const stripeKey = process.env.STRIPE_SECRET_KEY ?? ''
-  const stripeKeyMode = /^(sk|rk)_test_/.test(stripeKey) ? 'test'
-    : /^(sk|rk)_live_/.test(stripeKey) ? 'live' : stripeKey ? 'invalid' : 'missing'
-  console.info('[neurokore-preview-preflight]', JSON.stringify({
-    stripeKeyMode,
-    sandboxSwitch: process.env.NEUROKORE_SANDBOX_CHECKOUT === 'true',
-    salesSwitch: process.env.NEUROKORE_SALES_ENABLED === 'true',
-    sandboxPricePresent: !!process.env.STRIPE_SANDBOX_PRICE_ID,
-    webhookSecretPresent: !!process.env.STRIPE_WEBHOOK_SECRET,
-    licenseEncryptionPresent: !!process.env.NEUROKORE_KEY_ENCRYPTION_SECRET,
-    licenseSigningPresent: !!process.env.NEUROKORE_SIGNING_PRIVATE_KEY,
-    mailDecryptKeyPresent: !!process.env.SECRETS_ENCRYPTION_KEY,
-    resendEnvFallbackPresent: !!process.env.RESEND_API_KEY,
-  }))
-}
 
 const DEFAULT_FAVICON = '/brand/nk-mark.svg'
 
@@ -50,7 +31,7 @@ const nextConfig = {
     },
   },
   outputFileTracingIncludes: {
-    '*': ['./supabase/schema.sql'],
+    '*': ['./supabase/schema.sql', './public/brand/nk-logo-red-bold.png'],
     // Include the untracked, private runtime binary assets in this API function only.
     '/api/admin/ffmpeg/[asset]': ['./.ffmpeg-admin-assets/*'],
   },
@@ -81,6 +62,11 @@ const nextConfig = {
       {
         source: '/(.*)',
         headers: SECURITY_HEADERS,
+      },
+      {
+        // Next applies the last matching header. Override only this worker's CSP.
+        source: ADMIN_VIDEO_WORKER_PATH,
+        headers: [{ key: 'Content-Security-Policy', value: ADMIN_VIDEO_WORKER_CSP }],
       },
     ]
   },

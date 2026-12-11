@@ -12,7 +12,17 @@ function request(asset: string) {
 }
 
 describe('private FFmpeg admin binary delivery', () => {
-  beforeEach(() => auth.requireAdmin.mockReset())
+  beforeEach(() => { auth.requireAdmin.mockReset() })
+
+  it('does not deliver the worker without an administrator session', async () => {
+    auth.requireAdmin.mockRejectedValue(new Error('Unauthorized'))
+    const response = await request('814.ffmpeg.js')
+    expect(response.status).toBe(403)
+    expect(await response.text()).toBe('Forbidden')
+    expect(response.headers.get('cache-control')).toContain('no-store')
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff')
+    expect(response.headers.get('content-type')).not.toContain('javascript')
+  })
 
   it('returns 404 for paths outside the four whitelisted FFmpeg assets', async () => {
     auth.requireAdmin.mockResolvedValue(undefined)

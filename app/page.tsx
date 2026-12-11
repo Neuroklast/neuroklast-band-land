@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
+import type { MemberStatus } from '@/lib/member-status'
 import { unstable_cache } from 'next/cache'
 import { createPublicClient } from '@/lib/supabaseServer'
 import { resolveImageUrl, resolvePublicAssetUrl } from '@/lib/r2'
 import { splitGigsByDate } from '@/lib/gig-browse'
+import { fetchPublicReleaseRows } from '@/lib/public-fetch'
 import { PageLayout } from '@/layouts/PageLayout'
 import { CookieConsent } from '@/components/CookieConsent'
 import { JsonLd } from './_components/public/JsonLd'
@@ -31,9 +33,9 @@ import { ContactSection } from './_components/public/ContactSection'
 import { parseLookId } from '@/lib/looks'
 import { parseHeroPowerGlitch } from '@/lib/hero-glitch-config'
 import {
-  DEFAULT_SITE_BACKGROUND_VIDEO,
   parseBackgroundVideoEnabled,
   parseBackgroundVideoOpacity,
+  DEFAULT_BACKGROUND_IMAGE_OPACITY,
   resolveSiteBackgroundVideoSrc,
 } from '@/lib/background-config'
 import { SectionErrorBoundary } from '@/components/SectionErrorBoundary'
@@ -74,6 +76,7 @@ function asStringArray(value: unknown): string[] {
 }
 interface MemberRow {
   id: string
+  membership_status: MemberStatus
   name: string
   role: string | null
   bio: string | null
@@ -153,47 +156,6 @@ interface NewsPostRow {
 }
 
 // ─── Data fetching ────────────────────────────────────────────────────────────
-async function fetchReleases(supabase: ReturnType<typeof createPublicClient>): Promise<ReleaseRow[]> {
-  const fullSelect =
-    'id, title, type, release_date, description, cover_storage_path, cover_url, streaming_links, artists, tracks, custom_links, manually_edited'
-  const legacySelect =
-    'id, title, type, release_date, cover_storage_path, cover_url, streaming_links, manually_edited'
-  const minimalSelect =
-    'id, title, type, release_date, cover_storage_path, cover_url, streaming_links'
-
-  const { data, error } = await supabase
-    .from('releases')
-    .select(fullSelect)
-    .eq('active', true)
-    .order('display_order', { ascending: true })
-
-  if (!error) return (data ?? []) as ReleaseRow[]
-
-  console.error('[fetchAll] releases query failed:', error.message)
-
-  const fallbackSelect = error.message.includes('manually_edited') ? minimalSelect : legacySelect
-  const { data: fallbackData, error: fallbackError } = await supabase
-    .from('releases')
-    .select(fallbackSelect)
-    .eq('active', true)
-    .order('display_order', { ascending: true })
-
-  if (fallbackError) {
-    console.error('[fetchAll] releases fallback query failed:', fallbackError.message)
-    return []
-  }
-
-  // Dynamic select strings are not const-literal-parsed by supabase-js generics
-  const rows = (fallbackData ?? []) as Partial<ReleaseDbRow>[]
-  return rows.map((row) => ({
-    ...(row as ReleaseDbRow),
-    description: null,
-    artists: [],
-    tracks: [],
-    custom_links: [],
-    manually_edited: 'manually_edited' in row ? !!row.manually_edited : false,
-  }))
-}
 
 async function fetchAll() {
   try {
@@ -218,7 +180,7 @@ async function fetchAll() {
       supabase.from('site_config').select('key, value'),
       // maybeSingle: empty bio table is not an error (single() would log PGRST116)
       supabase.from('bio').select('content, achievements, collabs').limit(1).maybeSingle(),
-      supabase.from('members').select('id, name, role, bio, photo_storage_path, photo_url').eq('active', true).order('display_order', { ascending: true }),
+      supabase.from('members').select('id, name, role, bio, photo_storage_path, photo_url, membership_status').eq('active', true).order('display_order', { ascending: true }),
       supabase.from('gigs').select('id, title, venue, city, country, event_date, ticket_url, festival_name, description, gig_type, status, sold_out, photo_storage_path, photo_url, event_links').eq('active', true).order('event_date', { ascending: true }),
       supabase.from('partners').select('id, name, url, logo_storage_path, logo_url, category, logo_white, description, socials').eq('active', true).order('display_order', { ascending: true }),
       supabase.from('music_highlights').select('id, title, youtube_url, description').eq('active', true).order('display_order', { ascending: true }),
@@ -255,7 +217,7 @@ async function fetchAll() {
     logQueryError('social_links', socialResult.error)
     logQueryError('news_posts', newsResult.error)
 
-    const releaseRows = await fetchReleases(supabase)
+    const releaseRows = await fetchPublicReleaseRows(supabase)
 
     return {
       configRows: (configResult.data ?? []) as SiteConfigRow[],
@@ -275,8 +237,9 @@ async function fetchAll() {
       social: (socialResult.data ?? []) as SocialRow[],
       newsPosts: (newsResult.data ?? []) as NewsPostRow[],
     }
-  } catch {
-    // Return safe empty defaults when Supabase is not configured (local dev)
+  } catch (error) {
+    console.error('[homepage] failed to load public content:', error)
+    // Preserve the site's degraded public shell, but log the actual read failure.
     return {
       configRows: [] as SiteConfigRow[],
       bio: '',
@@ -459,6 +422,10 @@ export default async function HomePage() {
 
   // Build slots for the mandatory PageLayout (AGENTS §6)
   const backgroundConfig = getConfig(configRows, 'background')
+  const configuredBackgroundImage = resolvePublicAssetUrl(
+    typeof backgroundConfig.storage_path === 'string' ? backgroundConfig.storage_path : null,
+    typeof backgroundConfig.url === 'string' ? backgroundConfig.url : null,
+  )
   const configuredVideoSrc = resolveSiteBackgroundVideoSrc(
     backgroundConfig.video_storage_path,
     backgroundConfig.video_url,
@@ -468,7 +435,9 @@ export default async function HomePage() {
       <LookBackground
         lookId={lookId}
         siteName={siteName}
-        videoUrl={configuredVideoSrc ?? DEFAULT_SITE_BACKGROUND_VIDEO}
+        imageUrl={configuredBackgroundImage ?? undefined}
+        imageOpacity={parseBackgroundVideoOpacity(backgroundConfig.backgroundImageOpacity, DEFAULT_BACKGROUND_IMAGE_OPACITY)}
+        videoUrl={configuredVideoSrc}
         videoOpacity={parseBackgroundVideoOpacity(backgroundConfig.backgroundVideoOpacity)}
         videoEnabled={parseBackgroundVideoEnabled(backgroundConfig.backgroundVideoEnabled, true)}
       />
@@ -618,6 +587,7 @@ export default async function HomePage() {
                   members={members.map((member) => ({
                     id: member.id,
                     name: member.name,
+                    membershipStatus: member.membership_status,
                     role: member.role,
                     bio: member.bio,
                     photoUrl: resolveImageUrl(member.photo_storage_path, member.photo_url),
@@ -824,4 +794,3 @@ export default async function HomePage() {
     </PageLayout>
   )
 }
-

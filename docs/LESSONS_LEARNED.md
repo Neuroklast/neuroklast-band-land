@@ -1,5 +1,119 @@
 # Lessons Learned
 
+## 2026-11-16 — suppress form garbage by structure, not broad keywords
+
+A real inbox review showed that sales-pitch filters and a blacklist can cover obvious marketing but still accept an automated submission whose subject and body contain only the same URL. A narrow, generic URL-only echo predicate belongs in the shared contact pipeline before persistence and outbound mail, not as a hardcoded offender domain or an overly broad blacklist term. Include negative regression cases for real messages that merely contain URLs, and do not infer a current detector failure solely from historical inbox rows. Make side effects explicit: silent discard, no inbox record, no email.
+
+---
+
+
+## 2026-11-15 — browser history is not a durable audit trail
+
+A client-only localStorage timeline cannot prove who performed a security-sensitive action. It is mutable, capped and removable by the browser user. Classify it as optional personal UI history and tell the user that explicitly; preserve a separate, server-side transactional audit contract for products, licensing, release publication and privileged operations. Never rely on a harmless browser preference/history API for compliance.
+
+---
+
+## 2026-11-15 — error responses are part of the API contract
+
+A generic HTTP 400 for every plugin admin exception collapses invalid inputs, expired MFA, authorization failures, database outages and real conflicts into one user-unhelpful error. Map typed/known failures to correct status classes and retain sanitized response messages. Supabase queries return `{ data, error }` instead of always throwing: a product overview must not quietly show zero licences or missing signing credentials when one of its related-table queries failed. Check every returned error before presenting derived counts. Use contract tests for each class.
+
+---
+
+
+## 2026-11-15 — command validation must not masquerade as execution
+
+The admin action registry mixed actual in-memory UI state mutations with 54 server command descriptors that returned `ok: true` without writing any data. A forged context with empty settings and dummy setters made that possible. Model `execution: 'local' | 'server'` explicitly. Let the pure validator verify input and disclosure, while only the dedicated authorized server action performs persistence. A local dispatcher must reject a server command instead of manufacturing success. Use tests for no-op classification, invalid input, disclosure, and error outcomes.
+
+---
+
+
+## 2026-11-15 — distinguish failed reads from absent content
+
+Admin editors must not use catch-and-default patterns around privileged reads: an unavailable DB is not an intentionally empty draft. Central `loadAdminData` + `checkAdminReadError` differentiates successful empty data from query errors, and the editor never mounts on a failed read. Public release projections are canonical and schema-versioned by the real deployment contract, not selected by matching error-message text. A CI test walks protected admin pages and ensures every strict `admin()` invocation has MFA navigation coverage. This work addresses audit findings A-04, A-05, A-09 (obsolete preview code) and A-11 without changing storage or existing content.
+
+---
+
+
+## Session: 2026-11-15 — no media migration at serverless startup
+
+The two Vercel runtime error groups `[legacy-url-migration]` and `[r2-reconcile]` were both `TypeError: fetch failed` when first reading Supabase `site_config`, before any R2 S3 request. Never label these as proved R2 bucket failures. Startup jobs repeat on cold starts, and bucket scans or DB writes must require an explicit authenticated admin action with dry-run. Delete obsolete migration code, preserve R2 upload and media URL guards, keep GET read-only, and check production logs after deployment. This removes the unnecessary failure paths without asserting the underlying Supabase network is permanently repaired.
+
+---
+
+## Session 2026-11-15 — permanent engineering ban on lazy/dirty shortcuts
+
+Repository-wide inspection identified non-throwing Supabase audit writes with unchecked `error` values, fake/no-op admin registry success handlers, a temporary forged AdminActionContext, production-startup maintenance jobs, editable blank defaults after DB read errors, duplicate schema-error-driven release fallbacks, browser-only activity history and stale migration instructions. The recurring pattern is **reporting apparent success or hiding a failure instead of modeling the correct data and recovery contract**. The repository now forbids lazy/dirty fixes without exception: trace causes across callers, establish a canonical typed owner, test failures, make durable work observable, and reject incomplete changes at review. Full severity and ownership plan: [Architecture Debt Audit](ARCHITECTURE_DEBT_AUDIT_2026-11-15.md). This documentation change does not claim those defects are already repaired.
+
+---
+
+## Session: 2026-11-15 — protected server pages must route AAL1 sessions through MFA
+
+The contact inbox, spam filter and several other admin pages invoked the strict `admin()` guard, which throws `MFA required` for an enrolled AAL1 session. Scattering try/catch redirects across pages hides the shared architecture problem and loses query filters. Instead, define strict navigation routes in `lib/admin-mfa-policy.ts`, check assurance centrally in `proxy.ts` *after* the role lookup, and redirect through the existing cookie-preserving helper to `/admin/mfa` with an internal return URL. Continue to enforce the same MFA policy inside `admin()` as defense in depth; the proxy is navigation, not authorization. Skip API/form methods, preserve query strings, and leave the MFA page outside the gate to avoid loops. Add proxy-level tests for AAL1/AAL2, exceptions, roles, cookie refresh and failures. Do not build in GitHub Actions.
+
+---
+## Session 2026-10-29 — background preview is intentionally different from storage
+
+A background editor preview may retain video URLs that are not active on mobile, while the save payload explicitly clears mobile fields except when mobile mode is 'separate'. Empty preview media fields are undefined (omitted in JSON), while save uses null. Do not collapse these representations into one normalizer. Extract controlled media UI without moving automatic desktop-enable-on-upload, existing MediaSourcePicker error callbacks, draft broadcasts or server mutations out of the parent. Never use GitHub builds.
+
+---
+
+## Session: 2026-10-29 — serialize hero draft deterministically and update media atomically
+
+The hero editor has one saved configuration representing text, two independent media sources, two wordmark width settings, a boot flag and nested PowerGlitch configuration. A pure reducer makes media resolve/reset, boot toggle and nested glitch updates atomic. Preserve the old optional-URL rule on media resolution: a path-only success retains the prior URL. Keep the fallback logo **only in the preview broadcast**, never in persisted JSON. Serialized field order also matters for saved-snapshot dirty comparisons; protect it with tests. Keep transient save UI outside the reducer and never run builds inside GitHub Actions.
+
+---
+
+## Session: 2026-10-29 — hero media previews are not saved media URLs
+
+The HeroConfigEditor must broadcast the fallback `DEFAULT_HERO_LOGO_URL` for rendering the preview, but must serialize `logoImageUrl: null` when no custom logo exists. Extract media pickers and wordmark previews as **controlled presentation** components without moving this distinction, server actions or errors to the child. Keep R2 prefixes, image crop mode, max dimension, logo reset behavior and separate mobile/desktop width styling exactly. Test the parent draft and save integration separately from component callback wiring; no builds in GitHub Actions.
+
+---
+
+## Session 2026-10-29 — hero wordmark legacy widths are a storage contract
+
+The hero editor contains two independent width settings with different defaults and backward-compatibility conversion from historical max-height values. Extract the **same parsing semantics** into pure functions with regression tests before refactoring state. A long JSX controls block can be split into a controlled child without moving the parent state, draft broadcast, save action or media cleanup. Keep the exact existing PowerGlitch slider ranges and hide detail controls when mode is Off. Do not run any Next.js builds inside GitHub Actions.
+
+---
+
+## Session: 2026-10-29 — atomically update theme state, not several React hooks
+
+A selected look modifies the theme, accent, chromatic strength, grain, vignette, CRT, scanlines and noise together. A pure reducer avoids spreading this transition across independent setters and makes invariants directly testable. Keep `useReducer` field updates typed, honor functional overlay update callbacks against the **latest** draft, and leave save-state and user input concerns outside the persisted draft. Confirm that the exact serialized payload and cross-tab preview broadcast are unchanged. Never run builds in GitHub Actions.
+
+---
+
+## Session 2026-10-29 — centralize editor payloads without changing JSON semantics
+
+A controlled React editor can safely delegate the final visual-effects accordion, but the parent must still own all state and save/draft side effects. When extracting the form payload into a pure helper, preserve exact serialized key order (used by unsaved-change comparisons), null handling for blank media and the fallback animation when the pool is empty. Test the data mapping separately from Radix UI. jsdom requires a local ResizeObserver stub for slider component tests. GitHub workflows must remain build-free.
+
+---
+
+
+## Session: 2026-10-29 — extract stateful admin UI as controlled sections
+
+A large React editor can be reduced safely by first extracting **controlled visual sections**, not moving its form state or server action. Keep accordion default-open behavior, all Radix props, current selection styling, callback order and the exact serialized `payload` unchanged. For shared visual controls, preserve one source of markup and use interaction-focused tests. The parent remains the sole owner of the `updateSiteConfig` call, dirty tracking and live preview broadcasts. Do not run Next.js builds in GitHub Actions.
+
+---
+
+## Session: 2026-10-29 — parse appearance storage outside the React editor
+
+The `AppearanceEditor` combined UI rendering and state with pure compatibility parsing for stored site settings. Extract the latter **without altering its default values or validation behavior**. Contract tests must pin boolean `false`, numeric `0`, legacy look aliases, custom presets and clip animation fallbacks. UI draft broadcasts, unsaved-change prompts and the `updateSiteConfig` action stay in the component. Keep the refactor separate from design changes and check non-build GitHub CI; local production build/E2E still requires the maintainer.
+
+---
+
+
+## Session: 2026-10-29 — extract pure sitemap mapping without changing ISR
+
+Sitemap XML, published URL mapping, and public Supabase selection were combined in a single route handler. Move deterministic XML serialization and mapping into `lib/sitemap-entries.ts`, but leave auth-free cookie-less Supabase reads, `active=true` filters, publication limits, domain-level fallbacks, response headers and revalidation in `app/api/sitemap/route.ts`. Guard exact static URL order, XML escaping, locale coverage and query filters with pure and adapter-level regression tests. Do not replace `createPublicClient()` with cookie-based clients; this would disable ISR. GitHub Actions must remain free of build steps.
+
+---
+
+## Session 2026-10-29 — avoid costly GitHub build jobs
+
+Both the general CI and Lighthouse workflows contained `npm run build`, contrary to the explicit local-build-only requirement. Remove the build job and the auto-building Lighthouse workflow, then enforce the restriction with a script that scans the remaining workflows. Keep non-build tests, typechecking and security audit. A green CI means **no** GitHub production build was attempted; local build and browser/Lighthouse checks must be reported separately. Consolidate duplicated API domain contracts as pure functions with regression cases before editing route adapters.
+
+---
+
+
 ## Session: 2026-10-29 — remove exact mirrors only after dependency classification
 
 The import inventory reported 16 remaining exact `src/` mirrors with no literal importers. Each file's SHA was compared to its canonical counterpart before deleting the legacy copy. A zero-exact-mirrors regression test protects the structure, but zero literal imports does not establish runtime dead code in the presence of dynamic names, asset URLs or conventions. Other legacy modules require a separate dependency review.

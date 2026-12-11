@@ -1,18 +1,15 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useReducer, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { updateSiteConfig } from '@/app/admin/_actions/siteConfig'
-import { MediaSourcePicker } from '@/app/admin/_components/MediaSourcePicker'
+import { HeroWordmarkControls } from './HeroWordmarkControls'
+import { HeroBackgroundControls } from './HeroBackgroundControls'
+import { HeroGlitchControls } from './HeroGlitchControls'
 import { broadcastAdminDraft } from '@/lib/admin-draft-channel'
 import { DEFAULT_HERO_LOGO_URL } from '@/lib/hero-defaults'
-import { resolveImageUrl } from '@/lib/r2'
-import * as SliderPrimitive from '@radix-ui/react-slider'
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes'
-import {
-  parseHeroPowerGlitch,
-  type HeroPowerGlitchMode,
-} from '@/lib/hero-glitch-config'
+import { composeHeroPayload, createHeroEditorDraft, heroEditorReducer } from '@/lib/admin-hero-draft'
 
 interface HeroConfigEditorProps {
   currentValue: Record<string, unknown>
@@ -20,123 +17,39 @@ interface HeroConfigEditorProps {
 
 export function HeroConfigEditor({ currentValue }: HeroConfigEditorProps) {
   const router = useRouter()
-  const [headline, setHeadline] = useState(typeof currentValue.headline === 'string' ? currentValue.headline : 'NEUROKLAST')
-  const [tagline, setTagline] = useState(
-    typeof currentValue.tagline === 'string' ? currentValue.tagline : 'Industrial Metal / Drum & Bass',
-  )
-  const [ctaLabel, setCtaLabel] = useState(typeof currentValue.ctaLabel === 'string' ? currentValue.ctaLabel : 'Listen Now')
-  const [ctaUrl, setCtaUrl] = useState(typeof currentValue.ctaUrl === 'string' ? currentValue.ctaUrl : '#releases')
-  const [logoImageStoragePath, setLogoImageStoragePath] = useState(
-    typeof currentValue.logoImageStoragePath === 'string' ? currentValue.logoImageStoragePath : '',
-  )
-  const [logoImageUrl, setLogoImageUrl] = useState(
-    resolveImageUrl(
-      typeof currentValue.logoImageStoragePath === 'string' ? currentValue.logoImageStoragePath : null,
-      typeof currentValue.logoImageUrl === 'string' ? currentValue.logoImageUrl : null,
-    ) ?? '',
-  )
-  const [backgroundImageStoragePath, setBackgroundImageStoragePath] = useState(
-    typeof currentValue.backgroundImageStoragePath === 'string' ? currentValue.backgroundImageStoragePath : '',
-  )
-  const [backgroundImageUrl, setBackgroundImageUrl] = useState(
-    resolveImageUrl(
-      typeof currentValue.backgroundImageStoragePath === 'string' ? currentValue.backgroundImageStoragePath : null,
-      typeof currentValue.backgroundImageUrl === 'string' ? currentValue.backgroundImageUrl : null,
-    ) ?? '',
-  )
-  const [backgroundImageOpacity, setBackgroundImageOpacity] = useState<number>(
-    typeof currentValue.backgroundImageOpacity === 'number' ? currentValue.backgroundImageOpacity : 0.35,
-  )
-  const [bootSequenceEnabled, setBootSequenceEnabled] = useState<boolean>(
-    currentValue.bootSequenceEnabled === false ? false : true,
-  )
-  const initialGlitch = parseHeroPowerGlitch(currentValue.powerGlitch)
-  const [glitchMode, setGlitchMode] = useState<HeroPowerGlitchMode>(initialGlitch.mode)
-  const [glitchDurationMs, setGlitchDurationMs] = useState(initialGlitch.durationMs)
-  const [glitchSliceCount, setGlitchSliceCount] = useState(initialGlitch.sliceCount)
-  const [glitchShake, setGlitchShake] = useState(initialGlitch.shake)
-  const [glitchHue, setGlitchHue] = useState(initialGlitch.hueRotate)
-  const [glitchPulse, setGlitchPulse] = useState(initialGlitch.pulse)
-  const [glitchContinuous, setGlitchContinuous] = useState(initialGlitch.continuous)
-  const clampW = (n: number) => Math.min(100, Math.max(15, Math.round(n)))
-  /** Desktop wordmark width as % of content column (15–100). Height follows aspect ratio. */
-  const [logoWidthPercent, setLogoWidthPercent] = useState<number>(() => {
-    if (typeof currentValue.logoWidthPercent === 'number' && Number.isFinite(currentValue.logoWidthPercent)) {
-      return clampW(currentValue.logoWidthPercent)
-    }
-    // Legacy height-rem → approximate width %
-    if (typeof currentValue.logoMaxHeightRem === 'number' && Number.isFinite(currentValue.logoMaxHeightRem)) {
-      return clampW((currentValue.logoMaxHeightRem / 48) * 100)
-    }
-    if (typeof currentValue.logoMaxHeight === 'string') {
-      const m = currentValue.logoMaxHeight.match(/^([\d.]+)\s*rem$/i)
-      if (m) return clampW((Number(m[1]) / 48) * 100)
-    }
-    return 55
-  })
-  /** Mobile wordmark width — separate because desktop % looks tiny on a phone column. */
-  const [logoWidthPercentMobile, setLogoWidthPercentMobile] = useState<number>(() => {
-    if (
-      typeof currentValue.logoWidthPercentMobile === 'number' &&
-      Number.isFinite(currentValue.logoWidthPercentMobile)
-    ) {
-      return clampW(currentValue.logoWidthPercentMobile)
-    }
-    // Sensible first paint: nearly full content width on phones (matches original wordmark feel).
-    return 90
-  })
+  const [draft, dispatch] = useReducer(heroEditorReducer, currentValue, createHeroEditorDraft)
+  const {
+    headline,
+    tagline,
+    ctaLabel,
+    ctaUrl,
+    logoImageStoragePath,
+    logoImageUrl,
+    backgroundImageStoragePath,
+    backgroundImageUrl,
+    backgroundImageOpacity,
+    bootSequenceEnabled,
+    logoWidthPercent,
+    logoWidthPercentMobile,
+    powerGlitch,
+  } = draft
+  const {
+    mode: glitchMode,
+    durationMs: glitchDurationMs,
+    sliceCount: glitchSliceCount,
+    shake: glitchShake,
+    hueRotate: glitchHue,
+    pulse: glitchPulse,
+    continuous: glitchContinuous,
+  } = powerGlitch
+
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [savedSnapshot, setSavedSnapshot] = useState('')
 
   const resolvedLogoPreview = logoImageUrl || DEFAULT_HERO_LOGO_URL
 
-  const draftPayload = useMemo(
-    () => ({
-      headline,
-      tagline,
-      ctaLabel,
-      ctaUrl,
-      logoImageStoragePath: logoImageStoragePath || null,
-      logoImageUrl: logoImageUrl || null,
-      backgroundImageStoragePath: backgroundImageStoragePath || null,
-      backgroundImageUrl: backgroundImageUrl || null,
-      backgroundImageOpacity,
-      bootSequenceEnabled,
-      logoWidthPercent,
-      logoWidthPercentMobile,
-      powerGlitch: {
-        mode: glitchMode,
-        durationMs: glitchDurationMs,
-        sliceCount: glitchSliceCount,
-        shake: glitchShake,
-        hueRotate: glitchHue,
-        pulse: glitchPulse,
-        continuous: glitchContinuous,
-      },
-    }),
-    [
-      headline,
-      tagline,
-      ctaLabel,
-      ctaUrl,
-      logoImageStoragePath,
-      logoImageUrl,
-      backgroundImageStoragePath,
-      backgroundImageUrl,
-      backgroundImageOpacity,
-      bootSequenceEnabled,
-      logoWidthPercent,
-      logoWidthPercentMobile,
-      glitchMode,
-      glitchDurationMs,
-      glitchSliceCount,
-      glitchShake,
-      glitchHue,
-      glitchPulse,
-      glitchContinuous,
-    ],
-  )
+  const draftPayload = useMemo(() => composeHeroPayload(draft), [draft])
 
   useEffect(() => {
     setSavedSnapshot((current) => current || JSON.stringify(draftPayload))
@@ -181,127 +94,20 @@ export function HeroConfigEditor({ currentValue }: HeroConfigEditorProps) {
       </div>
 
       <div className="space-y-3">
-        <MediaSourcePicker
-          label="Hero Wordmark Image"
-          currentUrl={logoImageUrl || DEFAULT_HERO_LOGO_URL}
-          currentStoragePath={logoImageStoragePath || null}
-          storagePrefix="hero/logo"
-          editorFitMode="contain"
-          maxOutputDimension={4096}
-          onResolved={(path, publicUrl) => {
-            setLogoImageStoragePath(path)
-            if (publicUrl) setLogoImageUrl(publicUrl)
+        <HeroWordmarkControls
+          logoImageUrl={logoImageUrl}
+          logoImageStoragePath={logoImageStoragePath}
+          logoWidthPercent={logoWidthPercent}
+          logoWidthPercentMobile={logoWidthPercentMobile}
+          onLogoResolved={(path, publicUrl) => {
+            dispatch({ type: 'logoResolved', path, publicUrl })
             setErrorMsg(null)
           }}
+          onResetLogo={() => dispatch({ type: 'resetLogo' })}
+          onDesktopWidthChange={(value) => dispatch({ type: 'patch', changes: { logoWidthPercent: value } })}
+          onMobileWidthChange={(value) => dispatch({ type: 'patch', changes: { logoWidthPercentMobile: value } })}
           onError={setErrorMsg}
         />
-        <p className="text-xs text-zinc-500">
-          PNG or WebP with transparency works best. Upload a large source (ideally ≥2000px wide) for sharp
-          display at high width %. Exports keep up to 4096px. If the logo looks pixelated, re-upload after a
-          crop-export fix so the file is full resolution (not the editor preview size). Leave empty for the
-          default Neuroklast wordmark.
-        </p>
-        {logoImageUrl ? (
-          <button
-            type="button"
-            onClick={() => {
-              setLogoImageStoragePath('')
-              setLogoImageUrl('')
-            }}
-            className="text-xs text-zinc-500 hover:text-zinc-300 underline"
-          >
-            Reset to default wordmark
-          </button>
-        ) : null}
-
-        <div className="space-y-4 pt-1">
-          <p className="text-xs text-zinc-500">
-            Width as % of the content column (page margins only). Height scales with the image aspect
-            ratio — no max-height. Desktop and mobile are separate: one value cannot look right on both.
-          </p>
-
-          <div className="space-y-2">
-            <label className="block text-xs text-zinc-400 font-semibold uppercase tracking-widest">
-              Desktop width:{' '}
-              <span className="text-zinc-300 font-mono">{logoWidthPercent}%</span>
-              <span className="text-zinc-600 font-normal normal-case tracking-normal ml-1">
-                (md and up)
-              </span>
-            </label>
-            <SliderPrimitive.Root
-              min={15}
-              max={100}
-              step={1}
-              value={[logoWidthPercent]}
-              onValueChange={([v]) => setLogoWidthPercent(v)}
-              className="relative flex items-center w-full touch-none select-none h-5"
-              aria-label="Hero wordmark desktop width percent"
-            >
-              <SliderPrimitive.Track className="relative h-1 grow rounded-full bg-zinc-700">
-                <SliderPrimitive.Range className="absolute h-full rounded-full bg-red-500" />
-              </SliderPrimitive.Track>
-              <SliderPrimitive.Thumb className="block size-4 rounded-full border border-red-500 bg-zinc-900 shadow focus:outline-none cursor-grab" />
-            </SliderPrimitive.Root>
-          </div>
-
-          <div className="space-y-2">
-            <label className="block text-xs text-zinc-400 font-semibold uppercase tracking-widest">
-              Mobile width:{' '}
-              <span className="text-zinc-300 font-mono">{logoWidthPercentMobile}%</span>
-              <span className="text-zinc-600 font-normal normal-case tracking-normal ml-1">
-                (phones)
-              </span>
-            </label>
-            <SliderPrimitive.Root
-              min={15}
-              max={100}
-              step={1}
-              value={[logoWidthPercentMobile]}
-              onValueChange={([v]) => setLogoWidthPercentMobile(v)}
-              className="relative flex items-center w-full touch-none select-none h-5"
-              aria-label="Hero wordmark mobile width percent"
-            >
-              <SliderPrimitive.Track className="relative h-1 grow rounded-full bg-zinc-700">
-                <SliderPrimitive.Range className="absolute h-full rounded-full bg-red-500" />
-              </SliderPrimitive.Track>
-              <SliderPrimitive.Thumb className="block size-4 rounded-full border border-red-500 bg-zinc-900 shadow focus:outline-none cursor-grab" />
-            </SliderPrimitive.Root>
-            <p className="text-xs text-zinc-500">
-              Phones are a narrow column — 85–100% usually matches the old full-width wordmark feel.
-              Desktop can stay lower (e.g. 55–70%) without shrinking mobile.
-            </p>
-          </div>
-
-          {/* Live previews: desktop + mobile % of their preview rails */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <p className="text-[10px] uppercase tracking-widest text-zinc-500">Desktop preview</p>
-              <div className="flex justify-center rounded border border-zinc-800 bg-zinc-950/80 p-4">
-                <div className="flex w-full items-center justify-center">
-                  <img
-                    src={resolvedLogoPreview}
-                    alt=""
-                    className="h-auto object-contain brightness-110"
-                    style={{ width: `${logoWidthPercent}%`, maxWidth: '100%' }}
-                  />
-                </div>
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <p className="text-[10px] uppercase tracking-widest text-zinc-500">Mobile preview</p>
-              <div className="mx-auto flex max-w-[14rem] justify-center rounded border border-zinc-800 bg-zinc-950/80 p-3">
-                <div className="flex w-full items-center justify-center">
-                  <img
-                    src={resolvedLogoPreview}
-                    alt=""
-                    className="h-auto object-contain brightness-110"
-                    style={{ width: `${logoWidthPercentMobile}%`, maxWidth: '100%' }}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
 
         <div className="space-y-1">
           <label htmlFor="hero-alt-text" className="block text-xs text-zinc-400 font-semibold uppercase tracking-widest">Alt text</label>
@@ -309,7 +115,7 @@ export function HeroConfigEditor({ currentValue }: HeroConfigEditorProps) {
             id="hero-alt-text"
             type="text"
             value={headline}
-            onChange={(e) => setHeadline(e.target.value)}
+            onChange={(e) => dispatch({ type: 'patch', changes: { headline: e.target.value } })}
             className="w-full font-mono text-xs bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-zinc-300 focus:outline-none focus:border-zinc-600"
           />
         </div>
@@ -320,7 +126,7 @@ export function HeroConfigEditor({ currentValue }: HeroConfigEditorProps) {
             id="hero-tagline"
             type="text"
             value={tagline}
-            onChange={(e) => setTagline(e.target.value)}
+            onChange={(e) => dispatch({ type: 'patch', changes: { tagline: e.target.value } })}
             className="w-full font-mono text-xs bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-zinc-300 focus:outline-none focus:border-zinc-600"
           />
         </div>
@@ -332,7 +138,7 @@ export function HeroConfigEditor({ currentValue }: HeroConfigEditorProps) {
               id="hero-cta-label"
               type="text"
               value={ctaLabel}
-              onChange={(e) => setCtaLabel(e.target.value)}
+              onChange={(e) => dispatch({ type: 'patch', changes: { ctaLabel: e.target.value } })}
               className="w-full font-mono text-xs bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-zinc-300 focus:outline-none focus:border-zinc-600"
             />
           </div>
@@ -342,54 +148,27 @@ export function HeroConfigEditor({ currentValue }: HeroConfigEditorProps) {
               id="hero-cta-url"
               type="text"
               value={ctaUrl}
-              onChange={(e) => setCtaUrl(e.target.value)}
+              onChange={(e) => dispatch({ type: 'patch', changes: { ctaUrl: e.target.value } })}
               className="w-full font-mono text-xs bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-zinc-300 focus:outline-none focus:border-zinc-600"
             />
           </div>
         </div>
 
-        <MediaSourcePicker
-          label="Hero Background Overlay (optional)"
-          currentUrl={backgroundImageUrl || null}
-          currentStoragePath={backgroundImageStoragePath || null}
-          storagePrefix="hero/background"
-          editorAspectRatio={16 / 9}
-          editorFitMode="cover"
-          onResolved={(path, publicUrl) => {
-            setBackgroundImageStoragePath(path)
-            if (publicUrl) setBackgroundImageUrl(publicUrl)
+        <HeroBackgroundControls
+          backgroundImageUrl={backgroundImageUrl}
+          backgroundImageStoragePath={backgroundImageStoragePath}
+          backgroundImageOpacity={backgroundImageOpacity}
+          onBackgroundResolved={(path, publicUrl) => {
+            dispatch({ type: 'backgroundResolved', path, publicUrl })
             setErrorMsg(null)
           }}
-          onCleared={() => {
-            setBackgroundImageStoragePath('')
-            setBackgroundImageUrl('')
+          onBackgroundCleared={() => {
+            dispatch({ type: 'clearBackground' })
             setErrorMsg(null)
           }}
+          onOpacityChange={(value) => dispatch({ type: 'patch', changes: { backgroundImageOpacity: value } })}
           onError={setErrorMsg}
         />
-        <p className="text-xs text-zinc-500">
-          Full-bleed image behind the wordmark only — not the logo itself. Leave empty to use the global site background.
-        </p>
-
-        <div className="space-y-2">
-          <label className="block text-xs text-zinc-400 font-semibold uppercase tracking-widest">
-            Background Overlay Opacity:{' '}
-            <span className="text-zinc-300 font-mono">{backgroundImageOpacity.toFixed(2)}</span>
-          </label>
-          <SliderPrimitive.Root
-            min={0}
-            max={1}
-            step={0.05}
-            value={[backgroundImageOpacity]}
-            onValueChange={([v]) => setBackgroundImageOpacity(v)}
-            className="relative flex items-center w-full touch-none select-none h-5"
-          >
-            <SliderPrimitive.Track className="relative h-1 grow rounded-full bg-zinc-700">
-              <SliderPrimitive.Range className="absolute h-full rounded-full bg-red-500" />
-            </SliderPrimitive.Track>
-            <SliderPrimitive.Thumb className="block size-4 rounded-full border border-red-500 bg-zinc-900 shadow focus:outline-none cursor-grab" />
-          </SliderPrimitive.Root>
-        </div>
 
         <div className="flex flex-wrap items-start justify-between gap-3 pt-2 border-t border-zinc-800">
           <div>
@@ -401,7 +180,7 @@ export function HeroConfigEditor({ currentValue }: HeroConfigEditorProps) {
           </div>
           <button
             type="button"
-            onClick={() => setBootSequenceEnabled((v) => !v)}
+            onClick={() => dispatch({ type: 'toggleBoot' })}
             className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
               bootSequenceEnabled ? 'bg-red-600' : 'bg-zinc-700'
             }`}
@@ -420,90 +199,22 @@ export function HeroConfigEditor({ currentValue }: HeroConfigEditorProps) {
           Boot sequence: {bootSequenceEnabled ? 'ON' : 'OFF'}
         </p>
 
-        <div className="space-y-3 border-t border-zinc-800 pt-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-zinc-400">Wordmark glitch</p>
-            <p className="mt-1 text-xs text-zinc-500">
-              PowerGlitch on the hero image. Off keeps the CRT idle burst. Hover glitches on mouseover; always loops.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {([
-              ['off', 'Off'],
-              ['hover', 'Hover'],
-              ['always', 'Always'],
-            ] as const).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setGlitchMode(value)}
-                className={`min-h-[44px] rounded border px-3 text-sm ${
-                  glitchMode === value
-                    ? 'border-red-700/50 bg-red-900/40 text-white'
-                    : 'border-zinc-700 text-zinc-400 hover:text-white'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {glitchMode !== 'off' ? (
-            <div className="space-y-3">
-              <label className="block text-xs font-semibold uppercase tracking-widest text-zinc-400">
-                Duration — {glitchDurationMs}ms
-              </label>
-              <SliderPrimitive.Root
-                aria-label="Glitch duration"
-                min={120}
-                max={8000}
-                step={50}
-                value={[glitchDurationMs]}
-                onValueChange={([value]) => setGlitchDurationMs(value)}
-                className="relative flex h-5 w-full touch-none select-none items-center"
-              >
-                <SliderPrimitive.Track className="relative h-1 grow rounded-full bg-zinc-700">
-                  <SliderPrimitive.Range className="absolute h-full rounded-full bg-red-500" />
-                </SliderPrimitive.Track>
-                <SliderPrimitive.Thumb className="block size-4 cursor-grab rounded-full border border-red-500 bg-zinc-900 shadow focus:outline-none" />
-              </SliderPrimitive.Root>
-              <label className="block text-xs font-semibold uppercase tracking-widest text-zinc-400">
-                Slices — {glitchSliceCount}
-              </label>
-              <SliderPrimitive.Root
-                aria-label="Glitch slice count"
-                min={2}
-                max={16}
-                step={1}
-                value={[glitchSliceCount]}
-                onValueChange={([value]) => setGlitchSliceCount(value)}
-                className="relative flex h-5 w-full touch-none select-none items-center"
-              >
-                <SliderPrimitive.Track className="relative h-1 grow rounded-full bg-zinc-700">
-                  <SliderPrimitive.Range className="absolute h-full rounded-full bg-red-500" />
-                </SliderPrimitive.Track>
-                <SliderPrimitive.Thumb className="block size-4 cursor-grab rounded-full border border-red-500 bg-zinc-900 shadow focus:outline-none" />
-              </SliderPrimitive.Root>
-              <div className="flex flex-wrap gap-4 text-xs text-zinc-300">
-                <label className="flex min-h-[44px] items-center gap-2">
-                  <input type="checkbox" checked={glitchShake} onChange={(e) => setGlitchShake(e.target.checked)} />
-                  Shake
-                </label>
-                <label className="flex min-h-[44px] items-center gap-2">
-                  <input type="checkbox" checked={glitchHue} onChange={(e) => setGlitchHue(e.target.checked)} />
-                  Hue rotate
-                </label>
-                <label className="flex min-h-[44px] items-center gap-2">
-                  <input type="checkbox" checked={glitchPulse} onChange={(e) => setGlitchPulse(e.target.checked)} />
-                  Pulse
-                </label>
-                <label className="flex min-h-[44px] items-center gap-2">
-                  <input type="checkbox" checked={glitchContinuous} onChange={(e) => setGlitchContinuous(e.target.checked)} />
-                  Continuous
-                </label>
-              </div>
-            </div>
-          ) : null}
-        </div>
+        <HeroGlitchControls
+          mode={glitchMode}
+          durationMs={glitchDurationMs}
+          sliceCount={glitchSliceCount}
+          shake={glitchShake}
+          hueRotate={glitchHue}
+          pulse={glitchPulse}
+          continuous={glitchContinuous}
+          onModeChange={(value) => dispatch({ type: 'powerGlitch', changes: { mode: value } })}
+          onDurationMsChange={(value) => dispatch({ type: 'powerGlitch', changes: { durationMs: value } })}
+          onSliceCountChange={(value) => dispatch({ type: 'powerGlitch', changes: { sliceCount: value } })}
+          onShakeChange={(value) => dispatch({ type: 'powerGlitch', changes: { shake: value } })}
+          onHueRotateChange={(value) => dispatch({ type: 'powerGlitch', changes: { hueRotate: value } })}
+          onPulseChange={(value) => dispatch({ type: 'powerGlitch', changes: { pulse: value } })}
+          onContinuousChange={(value) => dispatch({ type: 'powerGlitch', changes: { continuous: value } })}
+        />
       </div>
 
       <div className="flex items-center gap-3 pt-1">

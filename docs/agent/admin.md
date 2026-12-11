@@ -1,5 +1,73 @@
 # Admin Patterns
 
+## Mandatory clean admin implementation
+
+**Lazy and dirty fixes are prohibited.** Follow the [root engineering mandate](../../AGENTS.md#mandatory-engineering-standard-no-quick-fixes), not a one-off page or action patch. Treat every admin operation as a complete contract across authentication, authorization, validation, mutation, confirmation, persistence and audit.
+
+- No `{ ok: true }` without actual execution and checked storage results. Validation-only dispatchers must identify themselves as validation-only, not executable commands.
+- No partial `AdminActionContext` built from `{} as Type` or inert setters. Use accurately typed contexts with explicit capabilities.
+- No editable fallback data after an unsuccessful Supabase read; distinguish successful absence, loading and error. Never permit overwriting unknown live config.
+- No silent failure of contact, product, licence, release, security or admin audit events. Separate best-effort UI conveniences from durable business effects.
+- No scattered MFA/server-error redirect handlers. Extend canonical policies and regression tests for all strict admin pages.
+
+Tracked violations and remediation criteria: [Architecture Debt Audit A-01, A-02, A-04 and A-11](../ARCHITECTURE_DEBT_AUDIT_2026-11-15.md).
+
+## Band member status and publication
+
+Membership (`current` / `former`) and website visibility (`members.active`) are independent. Changing a member's status does not delete the record, alter its photo or biography, or change the visibility toggle. Only visible profiles reach the public biography, which groups current and former members separately. The legacy roster import does not overwrite or remove former members. Apply the additive schema before shipping the application; existing records keep their visibility and default to current until an admin explicitly changes their status.
+
+## Background editor video presentation and preview/save boundary (2026-10-29)
+
+The site-wide `BackgroundConfigEditor.tsx` owns all media/path state, `useUnsavedChanges`, `broadcastAdminDraft('background')`, `updateSiteConfig` saving and post-save refresh. Controlled display sections have been extracted: `BackgroundDesktopVideoControls.tsx` for the desktop video enable switch, picker and opacity; `BackgroundMobileVideoControls.tsx` for the mobile 'same', 'separate', 'off' selector and conditional video picker; `BackgroundOpacitySlider.tsx` reuses original Radix slider markup. Keep existing picker R2 prefixes, scrub variants, labels and CSS. The parent remains responsible for automatically enabling desktop video after successful upload and clearing errors.
+
+`lib/admin-background-payload.ts` deliberately exports **different** `composeBackgroundPreview(fields)` and `composeBackgroundSave(fields)`: in the preview an empty media path/URL is `undefined` (omitted by JSON), whereas storage uses `null`. In save mode mobile paths/URLs are always null unless `mobileVideoMode === 'separate'`; the preview still retains the unselected media fields. Preserve this distinction and the exact field ordering, dirty snapshot and existing server action. Tests: `lib/admin-background-payload.test.ts`, `src/test/background-video-controls.test.tsx`, `src/test/background-editor-video-integration.test.tsx`.
+
+## Hero editor atomic draft state and save payload (2026-10-29)
+
+`HeroConfigEditor.tsx` now owns a single `useReducer(heroEditorReducer, currentValue, createHeroEditorDraft)` persisted draft rather than separate state hooks. Pure transitions in `lib/admin-hero-draft.ts` handle text/slider patches, nested PowerGlitch changes, atomic wordmark/background media resolve/reset/clear and the boot toggle. Parent still owns transient `status`, `errorMsg`, saved snapshot, `useUnsavedChanges`, `broadcastAdminDraft('hero')`, `updateSiteConfig`, and the save refresh. Existing `HeroWordmarkControls`, `HeroBackgroundControls` and `HeroGlitchControls` APIs and styles are unchanged.
+
+`composeHeroPayload(draft)` retains every original persisted key in its original JSON order, the full nested PowerGlitch field order, blank media path/URL -> null conversion, and separate preview-only `DEFAULT_HERO_LOGO_URL`. `createHeroEditorDraft` keeps old defaults and legacy logo size parsing, and resolves R2 media exactly as before. A path-only successful media resolution updates the path but **does not** clear/overwrite the URL; reset/clear does. No server mutations belong in the reducer. See `lib/admin-hero-draft.test.ts`, `src/test/hero-editor-reducer-integration.test.tsx`, and earlier media integration tests.
+
+## Hero media controls and preview boundary (2026-10-29)
+
+The hero form now delegates **wordmark upload, desktop/mobile width sliders and responsive previews** to `app/admin/(protected)/site-config/HeroWordmarkControls.tsx`. The separate `HeroBackgroundControls.tsx` owns only the visual markup for the hero background picker and opacity slider. Both are controlled children: media resolution, clearing, errors, upload state, serialized draft and saving remain owned by `HeroConfigEditor.tsx`.
+
+Preserved storage contract: empty media URL/path values save as `null`; the *broadcast preview only* substitutes `DEFAULT_HERO_LOGO_URL` for a missing logo, while the DB payload stores no substitute URL. The wordmark picker is still `hero/logo`, contain, max 4096px. The hero overlay picker is still `hero/background`, 16:9, cover. Preserve both responsive preview rail CSS, image width percentages, reset visibility and exact callback behavior (a path-only resolution does not overwrite the existing URL). The parent still controls `updateSiteConfig`, `useUnsavedChanges`, `broadcastAdminDraft`, status and refresh. Regression tests: `src/test/hero-wordmark-controls.test.tsx`, `src/test/hero-background-controls.test.tsx`, `src/test/hero-editor-media-integration.test.tsx`. No server-side authorization or R2 cleanup belongs in the child components.
+
+## Hero wordmark glitch controls and width migration (2026-10-29)
+
+`app/admin/(protected)/site-config/HeroConfigEditor.tsx` retains the hero form's state, `draftPayload`, unsaved-change snapshot, live preview broadcasts, `updateSiteConfig` server action and post-save refresh. Its PowerGlitch controls (mode Off/Hover/Always, duration, slice count, four checkboxes) now live in the controlled `HeroGlitchControls.tsx`. Existing labels, slider ranges, initial conditional visibility and CSS classes are intentionally unchanged. Callbacks only update parent state and never perform mutations themselves.
+
+The pure `lib/hero-logo-widths.ts` exports `parseHeroDesktopLogoWidth` / `parseHeroMobileLogoWidth` and pins the legacy percentage/REM precedence and rounding/clamp behavior. Desktop default remains 55%, mobile 90%; do not merge the widths or discard legacy `logoMaxHeightRem` / `logoMaxHeight` conversion. Tests: `lib/hero-logo-widths.test.ts` and `src/test/hero-glitch-controls.test.tsx`. This is a behavior-preserving structural change only.
+
+## Appearance editor atomic draft state (2026-10-29)
+
+The editor owns one `useReducer(appearanceDraftReducer, init, createAppearanceDraft)` draft instead of fragmented per-field React state. The pure transitions in `lib/admin-appearance-reducer.ts` support individual `patch` changes, functional overlay animation updates, look/preset selection, readable surface defaults, theme field changes and deduplicated custom presets. A look switch updates the entire public-preview draft atomically rather than scheduling eight independent state setters.
+
+`AppearanceEditor.tsx` still owns save status, error message, unsaved snapshot, the temporary preset-name input, `updateSiteConfig`, live draft broadcast and success refresh. Existing child components and their props have not changed. `composeAppearancePayload(draft)` retains the exact JSON field order, fallback animation and empty favicon values. Tests: `lib/admin-appearance-reducer.test.ts`, `src/test/appearance-editor-reducer.test.tsx`, plus the earlier appearance section/payload tests. Do not put persistence or browser effects in the reducer.
+
+## Appearance visual effects and serialized draft contract (2026-10-29)
+
+The remaining Visual effects accordion is now `app/admin/(protected)/site-config/AppearanceVisualEffects.tsx` (controlled boolean switches and numeric opacity sliders). Its original markup, switch labels, slider ranges, CSS and initially collapsed behavior were retained. All change handlers still belong to the parent `AppearanceEditor.tsx`, as do draft broadcasts, unsaved-change detection, server-action persistence and refresh.
+
+The parent assembles its precise site-config JSON with the pure `lib/admin-appearance-payload.ts` `composeAppearancePayload()` helper. Field order is preserved because the same JSON representation drives dirty comparison, draft broadcasts and saving. Preserve the original empty favicon-to-null conversion and empty animation-pool fallback. Regression tests: `src/test/appearance-visual-effects.test.tsx` and `lib/admin-appearance-payload.test.ts`. Do not move admin authorization or persistence into either presentation module or this helper.
+
+## Appearance editor storage boundary (2026-10-29)
+## Appearance editor presentation sections (2026-10-29)
+
+The parent `AppearanceEditor.tsx` owns all React state, `payload`, dirty tracking, `broadcastAdminDraft('appearance', payload)`, existing `updateSiteConfig` submission and save/refresh notifications. Controlled children in the same `site-config` folder render the original controls with identical labels, CSS classes, accordion defaults and handlers:
+
+- `AppearanceQuickStart.tsx`: looks, overlay animation pool, built-in/user presets, section surfaces.
+- `AppearanceColorsFonts.tsx`: color fields, font settings, font-size controls, Favicon `MediaSourcePicker`.
+- `AppearanceOpacitySlider.tsx`: shared original Radix slider markup, also used by Visual effects in the parent.
+
+State setters and domain callbacks are passed down; **do not** move saving, Supabase mutations, transient errors or public draft broadcasts to the child components. Tests in `src/test/appearance-editor-sections.test.tsx` cover interactions, overlay pool toggles, favicon callbacks and editor layout contracts. This is a structural extraction, not a redesign.
+
+
+
+The appearance admin screen at `app/admin/(protected)/site-config/AppearanceEditor.tsx` renders the controls, tracks unsaved changes, broadcasts preview drafts and invokes the unchanged `updateSiteConfig` server action. Its persisted storage defaults and theme/overlay parsing now live in the pure `lib/admin-appearance-config.ts` module; use `parseConfig()` when initializing the editor. Preserve all previously accepted fields, defaults, user presets, the `zardonic-industrial` legacy look alias and fallback clip animation pool. `lib/admin-appearance-config.test.ts` verifies backwards compatibility. **Do not** add Supabase writes, revalidation or browser side effects to the pure parser.
+
+
 ## Shared admin visibility and remote media imports (2026-10-29)
 
 Six protected list toggles (gallery, media, members, partners, products, releases) delegate only their visual state and optimistic rollback to `app/admin/_components/AdminVisibilityToggle.tsx`. Each wrapper still calls its original server action. Preserve the distinct accessibility labels and hover behavior. Do not move authorization, database mutations or revalidation into the UI.
@@ -82,7 +150,7 @@ Do not replace the existing site-config editor actions with plugin actions.
 
 ## Site config mutations
 
-`updateSiteConfig` in `app/admin/_actions/siteConfig.ts` dispatches `update_site_config` via `lib/admin-action-registry.ts`.
+`updateSiteConfig` in `app/admin/_actions/siteConfig.ts` validates the `update_site_config` command through `validateAdminActionAsAdmin`, then performs the real checked database write inside `runAdminAction`. Validation is not execution.
 
 Revalidate paths include `/`, `/legal-notice`, `/privacy-policy` after saves.
 
@@ -110,7 +178,7 @@ Always pass `requestChecksumCalculation: 'WHEN_REQUIRED'` to every R2 `S3Client`
 
 ## AdminActionRegistry
 
-Mutations register in `lib/admin-action-registry.ts` with Zod schemas + tests in `src/test/admin-action-registry.test.ts`.
+`lib/admin-action-registry.ts` is a **typed command catalogue**, not a general database executor. Local UI actions have executable `execution: 'local'` handlers. Every persistent command uses `execution: 'server'` with **no fake execute callback**. Next.js server actions call `validateAdminActionAsAdmin` for schema/disclosure checks, then execute the real write with the correct auth and error checks. Calling `dispatchAdminAction` on a server command returns an explicit error, never `ok: true`. Tests: `src/test/admin-action-registry.test.ts` and `src/test/admin-action-validation.test.ts`.
 
 ### Release & data maintenance actions
 
@@ -144,19 +212,17 @@ Full-site JSON backup of **editorial** tables via `lib/site-data-backup.ts`:
 
 Do not add a second backup format; extend `SITE_BACKUP_SECTIONS` when a new content table appears.
 
-### R2 host rewrite + bucket reconcile (migration)
+### R2 host rewrite + bucket reconcile (manual maintenance)
 
 JSON import copies `storage_path` + leftover `*_url` values — not R2 objects. After a re-upload, **keys often change** (dropped prefixes, new timestamps), so swapping only the `pub-….r2.dev` host still 404s.
 
 `/admin/data` → **Match files in current R2 bucket** lists the live bucket, then updates rows when the filename **or content hash** uniquely matches (exact key → suffix → unique basename → content hash). Content-hash matching reconnects rows that changed prefix **and** basename; ambiguous names are skipped. Host-only rewrite remains as a fallback when keys did not change. The reconcile also **backfills the `content_hash` columns** on media tables so future lookups are O(1) by hash.
 
-Runs **automatically on each Vercel Production deploy** (once per git SHA) via `instrumentation.ts` + `lib/r2-reconcile-on-deploy.ts`. Preview / local / CI builds skip it. Manual: `/admin/data` → Match files. Confirm `R2_PUBLIC_HOST` is the new origin on `/admin/health` first.
+Reconciliation is **manual only**. An authenticated administrator opens `/admin/data` → **Match files in current R2 bucket**, reviews the dry-run, and explicitly applies the changes. Check `R2_PUBLIC_HOST` on `/admin/health` first. It never runs during serverless startup, deploys, module imports or GET requests. This prevents repeated cold-start Supabase fetches, implicit full-bucket scans, and unexpected database writes.
 
-**No cron required (Vercel free tier).** Deploys run the reconcile at serverless boot. `/api/media-fix` no longer lists the bucket; it returns no replacement. The old `*/20 * * * *` cron was removed because Vercel Cron Jobs require Pro. `CRON_SECRET` only matters if you keep the optional GitHub `deployment_status` → `POST /api/r2-reconcile` hook.
+The protected `GET /api/r2-reconcile` is **read-only** (dry-run). `POST /api/r2-reconcile?dryRun=1` also previews; only authenticated `POST /api/r2-reconcile` applies. `/api/media-fix` remains a non-mutating compatibility endpoint with no replacement. Logic: `lib/r2-inventory.ts`, `lib/r2-reconcile.ts`, `lib/media-fallback.ts`.
 
-Logic: `lib/r2-inventory.ts`, `lib/r2-reconcile.ts`, `lib/media-fallback.ts`, `app/api/media-fix/route.ts`.
-
-`runProductionDeployR2Reconcile` needs `R2_PUBLIC_HOST`, `R2_BUCKET_MEDIA`, `R2_ACCOUNT_ID` **and** `NEXT_PUBLIC_SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` as **server** env vars (not `NEXT_PUBLIC_*`, which are baked at build).
+Manual reconciliation requires server-side `R2_PUBLIC_HOST`, `R2_BUCKET_MEDIA`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY`. A `TypeError: fetch failed` while reading Supabase `site_config` is not evidence of an R2 S3 failure.
 
 ### Async sync jobs
 

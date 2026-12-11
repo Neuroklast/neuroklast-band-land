@@ -22,6 +22,7 @@ export function buildContentSecurityPolicy({ isDev = false } = {}) {
     'https://embed-cdn.spotifycdn.com',
     'https://www.youtube.com',
     'https://www.youtube-nocookie.com',
+    'https://challenges.cloudflare.com',
   ]
 
   return [
@@ -29,10 +30,10 @@ export function buildContentSecurityPolicy({ isDev = false } = {}) {
     `script-src ${scriptSrc.join(' ')}`,
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self' data:",
-    "frame-src 'self' https://open.spotify.com https://www.youtube.com https://youtube.com https://music.youtube.com https://www.youtube-nocookie.com https://embed-cdn.spotifycdn.com",
+    "frame-src 'self' https://open.spotify.com https://www.youtube.com https://youtube.com https://music.youtube.com https://www.youtube-nocookie.com https://embed-cdn.spotifycdn.com https://challenges.cloudflare.com",
     "img-src 'self' data: blob: https:",
     "media-src 'self' blob: https: data:",
-    "connect-src 'self' https://api.spotify.com https://open.spotify.com https://spclient.wg.spotify.com https://api.song.link https://rest.bandsintown.com https://itunes.apple.com https://wsrv.nl https://vercel.com https://*.public.blob.vercel-storage.com https://*.supabase.co wss://*.supabase.co https://*.r2.cloudflarestorage.com https://*.eu.r2.cloudflarestorage.com https://*.r2.dev",
+    "connect-src 'self' https://api.spotify.com https://open.spotify.com https://spclient.wg.spotify.com https://api.song.link https://rest.bandsintown.com https://itunes.apple.com https://wsrv.nl https://vercel.com https://*.public.blob.vercel-storage.com https://*.supabase.co wss://*.supabase.co https://*.r2.cloudflarestorage.com https://*.eu.r2.cloudflarestorage.com https://*.r2.dev https://challenges.cloudflare.com",
     "worker-src 'self' blob:",
     "base-uri 'self'",
     "form-action 'self'",
@@ -40,6 +41,21 @@ export function buildContentSecurityPolicy({ isDev = false } = {}) {
     "frame-ancestors 'self'",
   ].join('; ')
 }
+
+/**
+ * A dedicated, same-origin Worker uses its own response CSP. The single-threaded
+ * core needs WebAssembly compilation, not JavaScript eval or child workers.
+ * Only the exact authenticated worker asset receives this policy.
+ */
+export const ADMIN_VIDEO_WORKER_PATH = '/api/admin/ffmpeg/814.ffmpeg.js'
+export const ADMIN_VIDEO_WORKER_CSP = [
+  "default-src 'none'",
+  "script-src 'self' 'wasm-unsafe-eval'",
+  "connect-src 'self'",
+  "worker-src 'none'",
+  "base-uri 'none'",
+  "frame-ancestors 'none'",
+].join('; ')
 
 export function buildSecurityHeaders({ isDev = false } = {}) {
   return [

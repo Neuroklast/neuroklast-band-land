@@ -23,7 +23,7 @@ export default async function PluginOrdersPage({
 }: {
   searchParams: Promise<{ q?: string; payment?: string }>
 }) {
-  await admin() // Existing admin role and MFA required.
+  await admin() // Defense in depth; proxy handles navigation to the MFA challenge.
   const query = await searchParams
   const q = typeof query.q === 'string' ? query.q.trim().slice(0,254) : ''
   const allowedStates = ['pending','paid','partially_refunded','refunded','disputed','dispute_closed','failed','expired']

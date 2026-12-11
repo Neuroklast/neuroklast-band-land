@@ -1,5 +1,21 @@
 # Architecture & Code Structure
 
+## Public background and roster ownership
+
+The homepage resolves both saved image and video via the shared R2 helpers before using the existing public compositor; mobile retains a static asset and never loads the desktop background MP4. Membership status classifies already-visible rows and must never replace the public visibility filter. Apply the additive schema before deploying new reads.
+
+
+## Mandatory architecture quality
+
+**No lazy or dirty fixes, under any circumstances.** A change must repair the owning architectural boundary, not patch the nearest component until the visible symptom disappears. Apply the canonical [engineering standard](../../AGENTS.md#mandatory-engineering-standard-no-quick-fixes).
+
+- Shared concerns belong in a **single typed contract** or owned service, with every route/action consuming it and contract tests preventing divergence.
+- Do not substitute fake contexts, dummy setters, validation-only `ok` responses or schema-error string sniffing for a real domain interface.
+- Distinguish successful empty data from database/query failure, and durable success from best-effort secondary work.
+- Keep asynchronous maintenance out of ordinary request boot paths. Provide idempotent workers, leases, retries and operator-visible failure states.
+- Test failure modes and migrations, not just the happy path. Preserve compatibility deliberately and remove obsolete bridges when the migration has been validated.
+- Existing violations, severity and owner proposals are recorded in [the 2026-11-15 architecture audit](../ARCHITECTURE_DEBT_AUDIT_2026-11-15.md); none is waived by being listed.
+
 ## Stack
 
 Next.js App Router (public + admin), Supabase (`site_config`, content tables, auth), Cloudflare R2, Resend. Legacy root `api/` remains for some proxies (rate-limited via Upstash) — prefer `app/api/**` for new routes.
@@ -13,7 +29,7 @@ Next.js App Router (public + admin), Supabase (`site_config`, content tables, au
 - Pages that must stay request-dynamic (searchParams like the homepage `adminPreview`): wrap DB reads in `unstable_cache(fn, [keys], { revalidate })`.
 - Admin mutations revalidate the public tree: `revalidatePath('/', 'layout')` in `runAdminAction`.
 - Edge bot shield: `proxy.ts` returns 403 for UA matches in `lib/crawler-blocklist.ts` before render (extend the list, keep Googlebot/Bingbot/link-preview agents allowed); mirror in `public/robots.txt`.
-- `.supabase.co` is **never** rendered: `resolveImageUrl` returns `null` and `toDirectImageUrl`/`partnerLogoCanvasSrc` return `''` for a legacy Supabase Storage URL (`lib/r2.ts`, `lib/image-cache.ts`, `lib/partner-logo-white.ts`) — no Direct fetch, no wsrv rewrap. Rows are migrated to R2 automatically once (badge count via `lib/legacy-url-audit.ts`). Migration runs **automatically once** on the first Production deploy (`lib/legacy-url-migration-on-deploy.ts` via `instrumentation.ts`; `doneOnce` flag in `site_config.legacy_url_migration_deploy` disarms it, never re-runs); core in `lib/legacy-url-migrator.ts`, helpers `lib/legacy-url-migration.ts`, manual CLI `npm run migrate-legacy` (`scripts/r2-migrate-legacy-urls.ts`).
+- `.supabase.co` media is never rendered (`lib/r2.ts`, `lib/image-cache.ts`, `lib/partner-logo-white.ts`). R2 public-host rewriting stays supported. Neither the obsolete legacy media migration nor an R2 inventory reconcile runs on function startup. Reconciliation is explicitly triggered by an administrator from `/admin/data` after previewing the changes.
 
 ## Import paths
 
@@ -98,6 +114,10 @@ Key-value rows in `site_config`. Public homepage and legal pages read from here.
 
 Admin edits via `app/admin/_actions/siteConfig.ts` → `update_site_config` action.
 
+## Sync-job API contracts (2026-10-29)
+
+The seven supported job types and their initial states are defined once in `lib/sync-job-types.ts`. Creation (`app/api/sync-jobs/route.ts`) and protected read-only polling (`app/api/sync-jobs/active/route.ts`) share it. Keep the admin authorization before parsing, preserve the existing no-store response, and validate any new type in this shared contract and its tests. No private database functions should be imported into the pure contract module.
+
 ## Release enrichment (Supabase)
 
 | Layer | File | Role |
@@ -112,7 +132,7 @@ Schema: `releases.tracks`, `tracks_source`, `last_enriched_at`, `manually_edited
 
 ## Sitemap
 
-`/sitemap.xml` is a rewrite to `app/api/sitemap/route.ts` (`next.config.mjs` + `vercel.json`). It lists `/`, `/releases`, `/gigs`, `/media`, legal routes, and published news. **Never** add `public/sitemap.xml` — a static file shadows the rewrite.
+`/sitemap.xml` is a rewrite to `app/api/sitemap/route.ts` (`next.config.mjs` + `vercel.json`). The route adapter owns the cookie-less public Supabase reads (active records only), existing limits and ordering, parallel fetches, response caching and `revalidate = 300`. Pure XML escaping, static and localized legal URLs, news/gig/plugin/soundpack URL mapping live in `lib/sitemap-entries.ts`. Gig entries reuse the public `buildGigSlugMap`; no event date should be emitted as `lastmod`. Keep the order **static → legal → plugins → soundpacks → gigs → news** and retain the existing XML and cache headers. Unit tests: `lib/sitemap-entries.test.ts` and `lib/sitemap-route-contract.test.ts`. **Never** add `public/sitemap.xml` — a static file shadows the rewrite.
 
 ## Legal pages
 
@@ -125,3 +145,11 @@ Do not reintroduce impressum overlays or `admin:settings.legal` KV paths.
 ### Release cover priority (2026-09-01)
 
 Cover source priority is **iTunes > Spotify > Discogs** (`coverSourceScore` 100/60/40 in `lib/release-cover-art.ts`). `resolveMergedCoverUpdate` adopts the higher-priority cover and discards the losing R2 object. `shouldImportCoverFromSource` allows all three sources. All covers are cached to R2 via `lib/release-cover-r2.ts` (`cacheReleaseCoverToR2`), which both server actions and the async job runner use. When a release has multiple ids, enrichment tries iTunes first, then Spotify, then Discogs (`resolveBestCoverSource` in `lib/release-cover-r2.ts`, invoked during the `lib/release-enrichment.ts` pass).
+
+## Direct billing (2026-11-17)
+
+Billing is its own domain under `lib/billing/`. Generated PDF/FODT documents live in private R2 via the shared `getStorageProvider()` abstraction, never the public media bucket. Persistent state is in `billing_` Postgres tables in the canonical `supabase/schema.sql`. Do not generate invoices at cold start or auto-migrate. Number reservation is database-transactional. Do not duplicate monetary calculations in route components. See `docs/BILLING_ARCHITECTURE.md` for state machine and known format limitations.
+
+Billing invoice payment balances are aggregated in the security-invoker `billing_invoice_balances` view and served only to authenticated administrator endpoints. Every year requires an explicitly confirmed sequence. The CSV ledger export is read-only and excludes tax-filing or DATEV claims. See `docs/BILLING_ARCHITECTURE.md`.
+
+- Contact sender rules use `contact_sender_blocks` with unique kind/value and transactional audit RPC; the public form checks the canonical server-side lookup before any persistence or Resend. Apply the additive schema before application deployment.

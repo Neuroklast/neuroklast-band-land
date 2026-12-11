@@ -2,8 +2,12 @@
 
 import { getApiSecret } from '@/lib/api-secrets'
 import { contactFormSchema } from '@/lib/contact-form'
+import { CONTACT_SPAM_CONFIG_KEY, isContactSpam, parseContactSpamConfig } from '@/lib/contact-spam-filter'
+import { hasFilledHoneypot, isMirroredUrlOnlySubmission, isUnsolicitedSalesPitch } from '@/lib/contact-spam'
+import { verifyContactTurnstile } from '@/lib/contact-turnstile'
 import { checkContactRateLimit } from '@/lib/server-rate-limit'
 import { db } from '@/lib/neurokore/server'
+import { isContactSenderBlocked } from '@/lib/contact-sender-blocklist-server'
 
 function escapeHtml(str: string): string {
   return str
@@ -18,9 +22,8 @@ export async function submitContact(
   _prev: { error?: string; success?: boolean } | null,
   formData: FormData,
 ): Promise<{ error?: string; success?: boolean }> {
-  const hp = (formData.get('_hp') as string | null) ?? ''
-  // Honeypot filled → pretend success (do not tip off bots)
-  if (hp.trim()) {
+  // Silently discard obvious bots, without storing them or sending mail.
+  if (hasFilledHoneypot(formData)) {
     return { success: true }
   }
 
@@ -42,6 +45,36 @@ export async function submitContact(
   }
 
   const { name, email, subject, message } = parsed.data
+  // URL-only echoes contain no enquiry. Discard before database/config reads,
+  // inbox insertion or Resend delivery, without exposing the detection rule.
+  if (isMirroredUrlOnlySubmission({ subject, message })) {
+    return { success: true }
+  }
+
+  // Explicit admin blacklist takes precedence over sales-pitch screening.
+  // Block before persistence, email delivery or challenge verification.
+  try {
+    if (await isContactSenderBlocked(email)) return { error: 'spam_suspected' }
+    const { data, error } = await db().from('site_config')
+      .select('value').eq('key', CONTACT_SPAM_CONFIG_KEY).maybeSingle()
+    if (error) throw error
+    const config = parseContactSpamConfig(data?.value)
+    if (!config) throw new Error('Invalid contact spam filter configuration')
+    if (isContactSpam(subject, message, config)) {
+      return { error: 'spam_suspected' }
+    }
+  } catch {
+    console.error('[contact] spam filter unavailable; message not sent')
+    return { error: 'send_failed' }
+  }
+
+  if (isUnsolicitedSalesPitch(parsed.data)) {
+    return { success: true }
+  }
+
+  if (!(await verifyContactTurnstile(formData))) {
+    return { error: 'verification_failed' }
+  }
   // Contact details are self-reported. Matching orders helps support triage
   // but is never treated as proof of ownership of a licence.
   let contactId: string | null = null

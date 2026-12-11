@@ -1,12 +1,13 @@
 'use server'
 
 import { runAdminAction } from '@/app/admin/_actions/auth'
-import { createSupabaseActionContext } from '@/app/admin/_actions/context'
+
 import { createAdminClient } from '@/lib/supabaseAdmin'
-import { dispatchAdminActionAsAdmin } from '@/app/admin/_actions/context'
+import { validateAdminActionAsAdmin } from '@/app/admin/_actions/context'
 import { revalidatePath, revalidateTag } from 'next/cache'
 import { z } from 'zod'
 import { mergeSiteConfigValue, replacedConfigStoragePaths } from '@/lib/site-config-save'
+import { CONTACT_SPAM_CONFIG_KEY, contactSpamConfigSchema, normalizeBlockedWords } from '@/lib/contact-spam-filter'
 
 const schema = z.object({
   key: z.string().min(1),
@@ -45,6 +46,17 @@ export async function updateSiteConfig(formData: FormData) {
     return { error: 'Value must be valid JSON' }
   }
 
+  if (parsed.data.key === CONTACT_SPAM_CONFIG_KEY) {
+    const validated = contactSpamConfigSchema.safeParse(parsedJson)
+    if (!validated.success) {
+      return { error: 'Invalid contact spam rules: use up to 200 whole words or phrases of 2–80 characters.' }
+    }
+    parsedJson = {
+      enabled: validated.data.enabled,
+      blockedWords: normalizeBlockedWords(validated.data.blockedWords),
+    }
+  }
+
   if (parsed.data.key === 'legal') {
     const legalParse = legalConfigSchema.safeParse(parsedJson)
     if (!legalParse.success) {
@@ -55,7 +67,7 @@ export async function updateSiteConfig(formData: FormData) {
   const supabaseAdmin = createAdminClient()
 
   // Dispatch via registry (AGENTS §12)
-  const dispatchResult = dispatchAdminActionAsAdmin('update_site_config', { key: parsed.data.key, value: parsedJson }, createSupabaseActionContext(supabaseAdmin))
+  const dispatchResult = validateAdminActionAsAdmin('update_site_config', { key: parsed.data.key, value: parsedJson })
   if (!dispatchResult.ok) return { error: dispatchResult.error }
 
   return runAdminAction(async () => {
@@ -116,6 +128,7 @@ export async function updateSiteConfig(formData: FormData) {
     revalidatePath('/admin/legal')
     revalidatePath('/admin/translations')
     revalidatePath('/admin/analytics')
+    revalidatePath('/admin/contact-spam')
     revalidatePath('/admin/sections')
     return { success: true }
   }, 'Unable to save site configuration.')

@@ -1,3 +1,4 @@
+import { memberStatusSchema } from '@/lib/member-status'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 
@@ -53,7 +54,7 @@ const EDITABLE = {
   members: {
     create: true,
     required: ['name'],
-    fields: { name: short, role: nullableShort, bio: nullableText, photo_storage_path: nullableShort, photo_url: url, display_order: order, active: z.boolean() },
+    fields: { name: short, role: nullableShort, bio: nullableText, photo_storage_path: nullableShort, photo_url: url, display_order: order, active: z.boolean(), membership_status: memberStatusSchema },
   },
   gallery: {
     create: false,
@@ -138,9 +139,10 @@ export function parseContentChanges(collection: string, action: 'create' | 'upda
     for (const field of definition.required) {
       if (normalized[field] === undefined) throw new Error('Required field missing: ' + field)
     }
-    // The proposal itself is never public. On explicit MFA-backed approval,
-    // new releases publish to the artist discography; other content stays draft.
-    if ('active' in fields) normalized.active = collection === 'releases'
+    // The proposal is only a queued request, not a public record. Once an
+    // administrator approves it, every new editorial item should be visible.
+    // Updates still respect explicit visibility changes.
+    if ('active' in fields) normalized.active = true
   }
   return normalized
 }

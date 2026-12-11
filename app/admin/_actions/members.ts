@@ -1,13 +1,14 @@
 'use server'
 
 import { runAdminAction } from '@/app/admin/_actions/auth'
-import { createSupabaseActionContext } from '@/app/admin/_actions/context'
+
 import { createAdminClient } from '@/lib/supabaseAdmin'
-import { dispatchAdminActionAsAdmin } from '@/app/admin/_actions/context'
+import { validateAdminActionAsAdmin } from '@/app/admin/_actions/context'
 import { revalidatePath } from 'next/cache'
 import { preferR2StoragePath } from '@/lib/r2-image-preference'
 import { safeExternalUrlOptional } from '@/lib/safe-external-url'
 import { z } from 'zod'
+import { memberStatusSchema } from '@/lib/member-status'
 
 const memberInputSchema = z.object({
   name: z.string().min(1),
@@ -17,6 +18,7 @@ const memberInputSchema = z.object({
   photo_url: safeExternalUrlOptional.transform((v) => (v === '' ? null : v)),
   display_order: z.coerce.number().optional().default(0),
   active: z.coerce.boolean().optional(),
+  membership_status: memberStatusSchema.optional(),
 })
 
 function parseFormData(formData: FormData) {
@@ -24,10 +26,11 @@ function parseFormData(formData: FormData) {
     name: formData.get('name'),
     role: formData.get('role') || null,
     bio: formData.get('bio') || null,
-    photo_storage_path: formData.get('photo_storage_path') || null,
-    photo_url: formData.get('photo_url') || null,
+    photo_storage_path: formData.get('photo_storage_path') ?? undefined,
+    photo_url: formData.get('photo_url') ?? undefined,
     display_order: formData.get('display_order') || 0,
     active: formData.get('active'),
+    membership_status: formData.get('membership_status') ?? undefined,
   }
 }
 
@@ -42,7 +45,7 @@ export async function createMember(formData: FormData) {
   if (!parsed.success) return { error: parsed.error.message }
 
   const supabaseAdmin = createAdminClient()
-  const dispatchResult = dispatchAdminActionAsAdmin('create_member', parsed.data, createSupabaseActionContext(supabaseAdmin))
+  const dispatchResult = validateAdminActionAsAdmin('create_member', parsed.data)
   if (!dispatchResult.ok) return { error: dispatchResult.error }
 
   return runAdminAction(async () => {
@@ -59,7 +62,7 @@ export async function updateMember(id: string, formData: FormData) {
   if (!parsed.success) return { error: parsed.error.message }
 
   const supabaseAdmin = createAdminClient()
-  const dispatchResult = dispatchAdminActionAsAdmin('update_member', { ...parsed.data, id }, createSupabaseActionContext(supabaseAdmin))
+  const dispatchResult = validateAdminActionAsAdmin('update_member', { ...parsed.data, id })
   if (!dispatchResult.ok) return { error: dispatchResult.error }
 
   return runAdminAction(async () => {
@@ -76,7 +79,7 @@ export async function updateMember(id: string, formData: FormData) {
 
 export async function deleteMember(id: string) {
   const supabaseAdmin = createAdminClient()
-  const dispatchResult = dispatchAdminActionAsAdmin('delete_member', { id }, createSupabaseActionContext(supabaseAdmin))
+  const dispatchResult = validateAdminActionAsAdmin('delete_member', { id })
   if (!dispatchResult.ok) return { error: dispatchResult.error }
 
   return runAdminAction(async () => {
@@ -90,7 +93,7 @@ export async function deleteMember(id: string) {
 
 export async function toggleMemberVisibility(id: string, active: boolean) {
   const supabaseAdmin = createAdminClient()
-  const dispatchResult = dispatchAdminActionAsAdmin('update_member', { id, active }, createSupabaseActionContext(supabaseAdmin))
+  const dispatchResult = validateAdminActionAsAdmin('update_member', { id, active })
   if (!dispatchResult.ok) return { error: dispatchResult.error }
 
   return runAdminAction(async () => {
