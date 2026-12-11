@@ -114,4 +114,7 @@ The `/admin/billing/**` subtree requires `admin()` and the centralized MFA page 
 
 - Sender blocks: service-role-only `contact_sender_blocks`, exact normalized email/domain, independent of word filter. Same-origin, rate-limited MFA admin mutations through transactional `set_contact_sender_block`; audit failure rolls back the mutation. Contact delivery fails closed if block lookup fails.
 
+### Seller contact email scope
+Both seller contact email tools require the existing billing administrator and MFA gate. The mutation accepts a validated email and expected prior value, uses a conditional update, and cannot change invoice snapshots, tax settings or payment details. Do not treat this permission as invoice issuance or payment approval.
+
 **Plugin transactional audit contract (2026-11-15):** `public.plugin_durable_audit_row()` is an AFTER ROW database trigger on core product, licence, release, order, device and contact-case tables. Audit insert failure aborts the original write. It logs only changed **field names**, table, operation, row IDs and verified actor, never record values or keys. Privileged handlers call `assertDurablePluginAudit()` before mutation and provide the verified actor via `db(actorId)`. The migration is explicit and prerequisite to the corresponding application deployment, not a server-start operation. Keep audit history across product deletion. See `supabase/schema.sql` via `npm run db:schema` and `supabase/tests/plugin.sql`.

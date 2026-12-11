@@ -329,6 +329,26 @@ See [commerce setup and launch checks](docs/NEUROKORE_COMMERCE.md). All launch c
 - [ ] Unblock in Contact Spam Filter; confirm subsequent legitimate submission succeeds. Repeat block/unblock requests and simulate DB/audit errors.
 - [ ] Verify non-admin, AAL1, cross-origin and malformed mutation requests cannot change rules. Existing messages remain intact.
 
+### Seller contact email MCP
+- [ ] Verify non-admin and non-MFA callers cannot read or change the seller email.
+- [ ] Verify a stale expected email returns conflict without altering the current value; malformed email is rejected.
+- [ ] Verify issued invoice snapshots and other seller settings remain unchanged; new drafts use the new default.
+
+### NeuroSub release distribution
+- [ ] Verify active versus hidden product and disabled demo downloads.
+- [ ] Verify installer and bundle routes select only matching official product releases, and reject foreign product URLs or missing digest metadata.
+- [ ] Verify native installer signing and actual artifact availability before enabling public distribution. R2 import is not part of this source change.
+
+## GEO and release discovery (2026-11-30)
+- [ ] Verify public release links in desktop, mobile and complete discography index; direct navigation and canonical URLs work after title edits.
+- [ ] Confirm inactive and unknown IDs return 404, read failures do not masquerade as missing releases, unsafe links are omitted, and only public UUIDs appear in the sitemap.
+- [ ] Verify JSON-LD matches rendered release credits, actual tracklists, public members, software and news data. Validate with Schema.org tooling.
+- [ ] Run unit, typecheck, lint, living-doc and local build checks. Verify deployed crawler access independently; no ranking guarantee.
+
+
+- [ ] Run npm run test:geo-tools; run npm run geo:audit after deployment; inspect JSON evidence and verify actual bot access in provider tools.
+- [ ] Dry-run IndexNow with a known changed public URL; once ownership file is live, explicitly submit and record 200/202 acceptance, not indexing claims.
+
 ## Durable plugin audit (2026-11-15)
 
 - [ ] Run the disposable PostgreSQL plugin commerce contract after applying canonical `supabase/schema.sql`; confirm eight audit triggers are present and enabled, including contact-case status changes.

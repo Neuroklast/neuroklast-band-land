@@ -139,6 +139,135 @@ Chronological and append-only record of source changes. The CI check validates n
 - Docs updated: CHANGELOG.md, QA_CHECKLIST.md, docs/CONTACT_SPAM_PROTECTION.md, docs/agent/security.md, docs/agent/architecture.md, .github/ARCHITECTURE.md and bilingual contact privacy copy.
 - Residual risk: Self-reported sender identity and direct mailbox traffic are outside authentication and scope; local build, CI and production smoke checks pending.
 
+## 2026-12-11 | Document scoped seller contact email mutation
+- Scope: Seller contact email MCP tools and billing settings concurrency contract.
+- Root cause: The implementation did not update all mandatory architecture, QA and security owner documents.
+- Owner: lib/mcp/billing.ts owns the privileged seller-email dispatcher and conditional update.
+- Tests: Six existing focused unit tests are included; previous CI passed. Repeat CI on this head and verify the checklist in an authorized environment.
+- Failure path: Invalid input, stale expected email or missing administrator/MFA context must not change seller settings.
+- Docs updated: Architecture, QA checklist, security guide and this journal.
+- Residual risk: No production email change or live authorization verification has been performed.
+
+## 2026-12-11 | Record compatibility contract for Node types 26
+- Scope: Dependency update Node types 26 in pull request #603 and its existing consumer contract.
+- Root cause: The type declarations cross a major Node version boundary and must remain aligned with the actual deployment runtime.
+- Owner: Repository maintainers own dependency compatibility and lockfile consistency.
+- Tests: Run TypeScript and full CI; verify actual runtime Node version and avoid calling APIs absent from it.
+- Failure path: Failed dependency installation, typecheck or tests block release; do not skip checks.
+- Docs updated: Quality journal documents the upgrade and its acceptance criteria.
+- Residual risk: Passing typecheck with newer declarations alone does not establish runtime compatibility.
+
+## 2026-12-11 | Record compatibility contract for globals 17
+- Scope: Dependency update globals 17 in pull request #618 and its existing consumer contract.
+- Root cause: The updated ESLint globals database changes recognized environment identifiers.
+- Owner: Repository maintainers own dependency compatibility and lockfile consistency.
+- Tests: Run lint and typecheck on the new dependency head and ensure no application runtime dependency is introduced.
+- Failure path: Failed dependency installation, typecheck or tests block release; do not skip checks.
+- Docs updated: Quality journal documents the upgrade and its acceptance criteria.
+- Residual risk: New global names could mask undefined-variable mistakes if the ESLint environment is configured too broadly.
+
+## 2026-12-11 | Record compatibility contract for postgres 4.2
+- Scope: Dependency update postgres 4.2 in pull request #642 and its existing consumer contract.
+- Root cause: The dependency major upgrade affects the explicit schema command's authentication, connection handling and parameter serialization.
+- Owner: Repository maintainers own dependency compatibility and lockfile consistency.
+- Tests: Repeat CI and run the explicit schema check and disposable database contracts against the new client before any production schema operation.
+- Failure path: Failed dependency installation, typecheck or tests block release; do not skip checks.
+- Docs updated: Quality journal documents the upgrade and its acceptance criteria.
+- Residual risk: Real PostgreSQL authentication and connection behavior are not verified by source-only tests.
+
+## 2026-12-11 | Record compatibility contract for React Hook Form resolvers 7
+- Scope: Dependency update React Hook Form resolvers 7 in pull request #651 and its existing consumer contract.
+- Root cause: The major resolver upgrade changes validation integration and includes fixes for Zod 4 overloads and async validation.
+- Owner: Repository maintainers own dependency compatibility and lockfile or workflow consistency.
+- Tests: Existing CI and KoSIT validation passed; repeat CI and verify validation errors on representative forms.
+- Failure path: Failed dependency installation, typecheck or tests block release; do not skip the checks.
+- Docs updated: Quality journal for this upgrade.
+- Residual risk: Browser form interactions and async error mapping require smoke verification.
+
+## 2026-12-11 | Record compatibility contract for jest-dom 8
+- Scope: Dependency update jest-dom 8 in pull request #652 and its existing consumer contract.
+- Root cause: The matcher package drops support for Vitest below version 5; the application already declares Vitest 5.
+- Owner: Repository maintainers own dependency compatibility and lockfile or workflow consistency.
+- Tests: Existing CI and KoSIT validation passed on the dependency head; repeat on the new head, including DOM matcher assertions.
+- Failure path: Failed dependency installation, typecheck or tests block release; do not skip the checks.
+- Docs updated: Quality journal for this upgrade.
+- Residual risk: Future Vitest downgrades would violate the peer dependency contract.
+
+## 2026-12-11 | Record checkout 7 workflow security contract
+- Scope: GitHub Actions checkout 7 dependency update and its pull request security defaults.
+- Root cause: Checkout 7 tightens fork pull request checkout restrictions for privileged events, protecting against untrusted code execution.
+- Owner: Repository maintainers own workflow action compatibility and security defaults.
+- Tests: Repeat CI and documentation gate; verify the checkout ref and PR diff base are correct.
+- Failure path: Failed setup, checkout or validation blocks release; do not bypass the checks.
+- Docs updated: Quality journal and workflow operations guide document this upgrade.
+- Residual risk: Privileged workflows relying on fork PR checkout may intentionally fail under the new safety defaults.
+
+## 2026-12-11 | Record compatibility contract for setup-node 7
+- Scope: GitHub Actions dependency update setup-node 7 in pull request #640 and its CI consumer contract.
+- Root cause: The action upgrade changes its implementation and Node provisioning behavior; the workflow's selected Node version must remain explicit.
+- Owner: Repository maintainers own workflow action compatibility and security defaults.
+- Tests: Repeat CI with npm ci, lint, typecheck and unit tests, verifying the selected Node version and lockfile-based cache.
+- Failure path: Failed setup, checkout or validation blocks release; do not bypass the checks.
+- Docs updated: Quality journal and workflow operations guide document this upgrade.
+- Residual risk: Runner runtime and package-manager cache changes could affect dependency installation.
+
+## 2026-12-11 | Record compatibility contract for setup-java 6
+- Scope: GitHub Actions dependency update setup-java 6 in pull request #648 and its CI consumer contract.
+- Root cause: The action major upgrade changes implementation runtime and must preserve the Java distribution, configured JDK and cache contract.
+- Owner: Repository maintainers own workflow action compatibility and security defaults.
+- Tests: Repeat the billing KoSIT workflow and verify JDK provisioning and validator execution.
+- Failure path: Failed setup, checkout or validation blocks release; do not bypass the checks.
+- Docs updated: Quality journal and workflow operations guide document this upgrade.
+- Residual risk: Self-hosted runner compatibility and any Java cache behavior changes need confirmation.
+
+## 2026-12-11 | Record compatibility contract for upload-artifact 7
+- Scope: Dependency update upload-artifact 7 in pull request #649 and its existing consumer contract.
+- Root cause: The major action upgrade changes its runtime and adds optional direct single-file uploads; existing archive behavior remains the intended contract.
+- Owner: Repository maintainers own dependency compatibility and lockfile or workflow consistency.
+- Tests: Existing CI and KoSIT validation passed; verify artifact upload and download on the new head.
+- Failure path: Failed dependency installation, typecheck or tests block release; do not skip the checks.
+- Docs updated: Quality journal and workflow operations guide for this upgrade.
+- Residual risk: Self-hosted runners must support the action runtime; artifact consumers must retain archive compatibility.
+
+## 2026-12-11 | Harden NeuroSub official download selection and document scope
+- Scope: Product-scoped official release parsing, catalog and public Windows download selection.
+- Root cause: The download handler used inconsistent type assertions, obscuring the supported NeuroSub slug, and the required owner documentation was missing.
+- Owner: lib/plugins/github-releases.ts owns official metadata validation; the download handler owns redirect selection.
+- Tests: Existing cross-product and foreign URL regression tests; CI and plugin commerce contract passed on the preceding head. Repeat after documentation changes.
+- Failure path: Disabled demos or untrusted artifact metadata must never produce a public official download redirect.
+- Docs updated: Architecture, changelog, QA checklist and quality journal.
+- Residual risk: Native signing, real artifact availability and separate R2 import remain outside the verified source changes.
+
+## 2026-11-30 | Public release discovery and connected artist entities
+- Scope: Crawlable release detail pages, discography links, sitemap coverage and connected JSON-LD for releases, members, news and software.
+- Root cause: Releases were only accessible in a JavaScript overlay and lacked individual canonical addresses; existing schemas identified the artist separately across routes.
+- Owner: Existing public release repository and mapper own published data; release-discovery owns canonical paths and release markup; structured-data owns the artist identity.
+- Tests: Added release identity, track mapping, credit and unsafe-link tests; connector-only implementation cannot execute repository tests or a local Next.js build; validation remains pending.
+- Failure path: Unknown or inactive IDs return not found; public release read failures propagate instead of publishing a false not-found response or silently omitting releases from the sitemap.
+- Docs updated: Architecture, QA, changelog, SEO guide, workflow and lessons learned.
+- Residual risk: Existing production WAF access and provider indexing are not verified; external citation visibility is not guaranteed. No production deployment until reviewed.
+
+
+## 2026-11-30 | Discovery verification and controlled IndexNow submission
+- Scope: Production crawl audit, weekly non-build workflow, explicit changed-URL IndexNow command and regression tests for sitemap and graph changes.
+- Root cause: Existing documentation described checks without a repeatable production report and no safe IndexNow submission path existed.
+- Owner: scripts/geo-audit.mjs owns HTTP crawl probes; scripts/indexnow.mjs owns explicit public URL submission and ownership verification; maintainers choose genuinely changed public URLs.
+- Tests: Added Node mock tests, active-only sitemap adapter cases and graph tests; source changes persisted via connector but local test/build execution is pending.
+- Failure path: Audit exits nonzero for crawler errors or invalid content; IndexNow fails closed on ownership failure and provider rejection; 200/202 is acceptance, never indexing success.
+- Docs updated: Architecture, SEO, workflow, QA and changelog with explicit release and monitoring limitations.
+- Residual risk: Scheduled workflow and real IndexNow requests require deployment and operator verification. Automatic CMS-triggered submissions and measured AI citations remain separate work; user-agent simulation does not establish real bot identity.
+
+Audit follow-up: write silent npm output as valid JSON and require matching absolute HTML canonical links; added a corresponding negative and positive regression test. Tests remain unexecuted locally.
+
+## 2026-12-11 | Run GEO CLI tests in their native test runner
+- Scope: Vitest discovery and the main npm test command for GEO command-line tools.
+- Root cause: Vitest discovered a node:test suite and reported no Vitest tests despite successful native assertions.
+- Owner: vitest.config.ts and package.json define disjoint test-runner ownership.
+- Tests: Existing five native assertions remain mandatory via npm test; previous CI passed 275 Vitest suites but failed on duplicate discovery. New CI result pending.
+- Failure path: Either runner returning nonzero fails the combined npm test command.
+- Docs updated: Quality journal records test runner separation; existing GEO operations instructions remain applicable.
+- Residual risk: New head must pass CI; no production indexing or crawler acceptance is implied.
+
 ## 2026-12-11 | Fix transactional plugin audit deletion and schema ownership
 - Scope: Plugin audit trigger, PostgreSQL deletion regression and database release documentation.
 - Root cause: AFTER DELETE attempted to insert a foreign key to an already removed product; duplicate migration directory violated the schema single-source contract.

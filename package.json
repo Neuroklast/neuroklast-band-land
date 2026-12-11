@@ -12,7 +12,7 @@
     "audit:architecture": "node scripts/audit-architecture.mjs --check",
     "audit:legacy": "node scripts/audit-legacy-imports.mjs",
     "check:github-builds": "node scripts/check-github-builds.mjs",
-    "test": "vitest run",
+    "test": "vitest run && npm run test:geo-tools",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:install": "playwright install chromium",
@@ -24,7 +24,10 @@
     "predev": "node scripts/copy-ffmpeg-core.mjs",
     "prebuild": "node scripts/copy-ffmpeg-core.mjs",
     "check:living-docs": "node scripts/check-living-docs.mjs",
-    "test:living-docs": "node --test scripts/verify-living-docs.mjs"
+    "test:living-docs": "node --test scripts/verify-living-docs.mjs",
+    "geo:audit": "node scripts/geo-audit.mjs",
+    "geo:indexnow": "node scripts/indexnow.mjs",
+    "test:geo-tools": "node --test scripts/geo-tools.test.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1173.0",
@@ -32,7 +35,7 @@
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
-    "@hookform/resolvers": "^5.9.1",
+    "@hookform/resolvers": "^7.0.7",
     "@phosphor-icons/react": "^2.1.7",
     "@radix-ui/colors": "^3.0.0",
     "@radix-ui/react-accordion": "^1.3.1",
@@ -81,7 +84,7 @@
     "lucide-react": "^1.76.0",
     "marked": "^18.2.1",
     "next": "^16.4.6",
-    "postgres": "^3.4.7",
+    "postgres": "^4.2.0",
     "react": "^19.2.8",
     "react-day-picker": "^10.0.2",
     "react-dom": "^19.3.1",
@@ -108,10 +111,10 @@
     "@fontsource/space-grotesk": "^5.3.0",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4.3.5",
-    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/dompurify": "^3.0.5",
-    "@types/node": "^25.3.2",
+    "@types/node": "^26.6.11",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.3.0",
@@ -121,7 +124,7 @@
     "eslint": "^10.15.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
-    "globals": "^16.5.0",
+    "globals": "^17.15.0",
     "jsdom": "^30.1.3",
     "tailwindcss": "^4.3.3",
     "ts-node": "^10.9.2",
@@ -131,7 +134,10 @@
     "vitest": "^5.0.5"
   },
   "overrides": {
-    "minimatch": { ".": "11.0.11", "brace-expansion": "^5.0.12" },
+    "minimatch": {
+      ".": "11.0.11",
+      "brace-expansion": "^5.0.12"
+    },
     "path-to-regexp": "^8.2.0",
     "undici": "^7.30.1",
     "svix": "^1.92.2",

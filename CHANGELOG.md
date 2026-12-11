@@ -342,4 +342,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Return stale invoice-editor submissions to the current invoice with an explicit conflict explanation rather than surfacing optimistic-concurrency rejections as HTTP 500. Preserve immutable issued invoices and do not auto-retry conflicting changes.
 
+### NeuroSub release integration
+- Support product-scoped official NeuroSub release metadata and Windows download redirects when demo downloads are enabled. Licensing support does not redirect to another plugin's account.
+
+### Public discovery (2026-11-30)
+- Add stable, individually indexable release pages with tracklists, external links, sitemap inclusion, metadata and MusicAlbum/MusicRecording markup.
+- Connect public artist, member, event, news and software entities via stable schema identifiers.
+
+
+- Add a weekly network-only crawler diagnosis with downloadable JSON report and an explicit, dry-run-first IndexNow submission command.
+
 - Make product, licence, release, artifact, order, device and contact-case changes produce metadata-only audit rows atomically inside PostgreSQL transactions. Preserve history across product deletion. Remove 16 unchecked best-effort route-level audit inserts and fail closed when the audit schema is unavailable; carry the verified admin actor into database writes. Schema migration must be applied before this release.
