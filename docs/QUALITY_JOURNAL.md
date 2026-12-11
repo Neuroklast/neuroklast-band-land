@@ -276,3 +276,12 @@ Audit follow-up: write silent npm output as valid JSON and require matching abso
 - Failure path: Audit storage errors still abort the business transaction; deletion retains evidence without a dangling FK.
 - Docs updated: Architecture, data guide, QA, security, debt audit and this journal.
 - Residual risk: Database integration and production readiness must be verified before merge; no live schema change performed.
+
+## 2026-12-11 | Harden plugin audit trigger authorization before deployment
+- Scope: Canonical audit trigger privileges, actor provenance, readiness and disposable role-based SQL regression.
+- Root cause: Authenticated CMS admins may write products but cannot insert protected audit rows; an invoker trigger would block those writes and accepted untrusted actor headers.
+- Owner: supabase/schema.sql owns the private trigger, RLS-preserving actor resolution and strict readiness contract.
+- Tests: Add disposable authenticated and service-role mutation cases, forged header denial, privilege checks and replica-only trigger readiness regression; rerun CI before production schema application.
+- Failure path: Audit failure rolls back authorized writes; unexpected trigger context fails closed and unauthenticated callers cannot invoke the journal directly.
+- Docs updated: Architecture, changelog, QA checklist, security and database architecture guides, quality journal.
+- Residual risk: Live schema is still unapplied; the required explicit production schema command and readiness verification remain mandatory before merging.

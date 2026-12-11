@@ -250,3 +250,60 @@ $rollback_test$;
 
 DROP TRIGGER test_reject_durable_audit ON public.plugin_admin_audit;
 DROP FUNCTION public.test_reject_durable_audit();
+
+-- Exercise real authenticated CMS authorization and trusted service actor forwarding.
+-- These synthetic identities exist only within a rolled-back disposable fixture.
+BEGIN;
+CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE
+AS $$ SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+GRANT USAGE ON SCHEMA auth TO authenticated, service_role;
+INSERT INTO auth.users(id) VALUES
+  ('11111111-1111-4111-8111-111111111111'),
+  ('22222222-2222-4222-8222-222222222222');
+INSERT INTO public.profiles(id,role) VALUES ('11111111-1111-4111-8111-111111111111','admin')
+  ON CONFLICT (id) DO UPDATE SET role = 'admin';
+SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+SELECT set_config('request.headers','{"x-neuroklast-audit-actor":"22222222-2222-4222-8222-222222222222"}',true);
+SET LOCAL ROLE authenticated;
+UPDATE public.products SET title = 'Authenticated CMS audit fixture' WHERE slug = 'neurometer';
+RESET ROLE;
+DO $authenticated_audit$
+BEGIN
+  IF has_table_privilege('authenticated','public.plugin_admin_audit','INSERT')
+    OR has_schema_privilege('authenticated','plugin_audit_private','USAGE')
+    OR has_function_privilege('authenticated','plugin_audit_private.plugin_durable_audit_row()','EXECUTE')
+    OR has_function_privilege('anon','plugin_audit_private.plugin_durable_audit_row()','EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAILED: audit write privileges exposed';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.plugin_admin_audit a JOIN public.products p ON a.product_id=p.id
+    WHERE p.slug='neurometer' AND p.title='Authenticated CMS audit fixture'
+      AND a.action='row.products.update' AND a.actor='11111111-1111-4111-8111-111111111111') THEN
+    RAISE EXCEPTION 'TEST FAILED: authenticated admin update missing verified actor';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.plugin_admin_audit WHERE action='row.products.update'
+      AND actor='22222222-2222-4222-8222-222222222222') THEN
+    RAISE EXCEPTION 'TEST FAILED: authenticated caller spoofed actor header';
+  END IF;
+END
+$authenticated_audit$;
+SET LOCAL ROLE service_role;
+UPDATE public.products SET title = 'Trusted service audit fixture' WHERE slug = 'neurometer';
+RESET ROLE;
+DO $trusted_service_audit$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.plugin_admin_audit a JOIN public.products p ON a.product_id=p.id
+    WHERE p.slug='neurometer' AND p.title='Trusted service audit fixture'
+      AND a.action='row.products.update' AND a.actor='22222222-2222-4222-8222-222222222222') THEN
+    RAISE EXCEPTION 'TEST FAILED: trusted service actor forwarding missing';
+  END IF;
+END
+$trusted_service_audit$;
+ALTER TABLE public.products ENABLE REPLICA TRIGGER plugin_durable_audit;
+DO $readiness$
+BEGIN
+  IF public.plugin_durable_audit_ready() THEN
+    RAISE EXCEPTION 'TEST FAILED: replica-only trigger accepted as ready';
+  END IF;
+END
+$readiness$;
+ROLLBACK;

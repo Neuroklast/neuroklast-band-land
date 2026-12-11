@@ -293,3 +293,6 @@ The production discovery audit is network-only and stores a weekly JSON report i
 
 ### Atomic plugin audit
 `supabase/schema.sql` is the sole database schema source. AFTER ROW triggers write metadata-only audit evidence in the same transaction. Product deletion retains the target UUID in the audit entry while detaching the foreign key from the deleted product. Apply the schema explicitly before deploying routes requiring audit readiness.
+
+### Private audit trigger authorization
+The audit trigger resides in a non-exposed schema and is executable only as a database trigger. It permits already-authorized CMS writes without granting audit insert privileges. Only a service-role session can forward actor headers; authenticated users are attributed by auth.uid(). Readiness checks function identity, timing, event mask and normal trigger enablement.

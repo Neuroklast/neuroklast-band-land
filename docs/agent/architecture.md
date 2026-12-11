@@ -156,3 +156,6 @@ Billing invoice payment balances are aggregated in the security-invoker `billing
 
 ### Plugin audit schema application
 Use the existing explicit `npm run db:schema` entrypoint on the reviewed canonical schema before deploying the audit-dependent app changes. Do not introduce a parallel migration directory. Verify trigger readiness and the disposable PostgreSQL rollback and deletion contracts before production application.
+
+### Audit trigger ownership
+The private plugin_audit_private schema owns trigger-only privileged audit insertion. The canonical schema grants no usage or execute access to API roles. Existing product RLS remains authoritative; the trigger does not grant product mutation rights.

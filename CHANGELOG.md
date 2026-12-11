@@ -353,3 +353,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Add a weekly network-only crawler diagnosis with downloadable JSON report and an explicit, dry-run-first IndexNow submission command.
 
 - Make product, licence, release, artifact, order, device and contact-case changes produce metadata-only audit rows atomically inside PostgreSQL transactions. Preserve history across product deletion. Remove 16 unchecked best-effort route-level audit inserts and fail closed when the audit schema is unavailable; carry the verified admin actor into database writes. Schema migration must be applied before this release.
+
+### Plugin audit authorization
+- Preserve ordinary authenticated CMS product writes without exposing the audit journal. Restrict forwarded actor headers to trusted service-role requests and validate exact trigger readiness.

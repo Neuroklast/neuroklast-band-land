@@ -357,3 +357,7 @@ See [commerce setup and launch checks](docs/NEUROKORE_COMMERCE.md). All launch c
 - [ ] Verify actor user UUID for admin product/licence/release mutations, including manual order reconcile; automated system writes may have a null actor.
 - [ ] Missing/unavailable `plugin_durable_audit_ready()` must stop privileged writes with a safe 503 before any mutation.
 - [ ] **Deploy order:** apply `supabase/schema.sql` via `npm run db:schema` to Production explicitly before merging this app change; verify readiness and production journal; never execute migrations at runtime startup.
+
+### Audit authorization regression
+- [ ] Verify authenticated admin product updates audit auth.uid(), including when a forged actor header is supplied; authenticated and anonymous callers cannot directly insert audit rows or execute the private trigger.
+- [ ] Verify trusted service-role actor forwarding and readiness rejection of a replica-only trigger.

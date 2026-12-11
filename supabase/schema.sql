@@ -2948,10 +2948,14 @@ GRANT EXECUTE ON FUNCTION public.set_contact_sender_block(uuid, text, uuid, bool
 -- Atomic, security-conscious mutation journal. This is an AFTER ROW trigger
 -- in the *same database transaction* as the change: if audit storage fails,
 -- the original database write fails as well. No secret/plaintext values logged.
-CREATE OR REPLACE FUNCTION public.plugin_durable_audit_row()
+-- A trigger-only private function is required because authenticated CMS admins
+-- may modify products, but must never receive direct audit INSERT privileges.
+CREATE SCHEMA IF NOT EXISTS plugin_audit_private;
+REVOKE ALL ON SCHEMA plugin_audit_private FROM PUBLIC, anon, authenticated, service_role;
+CREATE OR REPLACE FUNCTION plugin_audit_private.plugin_durable_audit_row()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY INVOKER
+SECURITY DEFINER
 SET search_path = ''
 AS $audit$
 DECLARE
@@ -2963,6 +2967,12 @@ DECLARE
   target_value text;
   changed_fields text[] := '{}'::text[];
 BEGIN
+  IF TG_TABLE_SCHEMA <> 'public' OR TG_LEVEL <> 'ROW' OR TG_WHEN <> 'AFTER'
+    OR TG_TABLE_NAME NOT IN ('products','plugin_product_secrets','plugin_releases',
+      'plugin_release_artifacts','plugin_licenses','plugin_devices','plugin_orders','plugin_contact_requests')
+    OR TG_OP NOT IN ('INSERT','UPDATE','DELETE') THEN
+    RAISE EXCEPTION 'Invalid plugin audit trigger context';
+  END IF;
   IF TG_OP = 'UPDATE' AND to_jsonb(NEW) = to_jsonb(OLD) THEN
     RETURN NULL;
   END IF;
@@ -2973,11 +2983,16 @@ BEGIN
     item := to_jsonb(NEW);
   END IF;
 
-  raw_headers := current_setting('request.headers', true);
-  IF raw_headers IS NOT NULL AND btrim(raw_headers) <> '' THEN
-    request_headers := raw_headers::jsonb;
+  -- Only the trusted service-role PostgREST session may forward an actor.
+  -- The role GUC retains the invoking role inside this SECURITY DEFINER trigger.
+  -- An authenticated caller's arbitrary request headers cannot override auth.uid().
+  IF current_setting('role', true) = 'service_role' THEN
+    raw_headers := current_setting('request.headers', true);
+    IF raw_headers IS NOT NULL AND btrim(raw_headers) <> '' THEN
+      request_headers := raw_headers::jsonb;
+    END IF;
+    actor_id := NULLIF(request_headers ->> 'x-neuroklast-audit-actor', '')::uuid;
   END IF;
-  actor_id := NULLIF(request_headers ->> 'x-neuroklast-audit-actor', '')::uuid;
   IF actor_id IS NULL THEN
     actor_id := auth.uid();
   END IF;
@@ -3031,46 +3046,47 @@ BEGIN
   RETURN NULL;
 END;
 $audit$;
+REVOKE ALL ON FUNCTION plugin_audit_private.plugin_durable_audit_row() FROM PUBLIC, anon, authenticated, service_role;
 
 DROP TRIGGER IF EXISTS plugin_durable_audit ON public.products;
 CREATE TRIGGER plugin_durable_audit
   AFTER INSERT OR UPDATE OR DELETE ON public.products
-  FOR EACH ROW EXECUTE FUNCTION public.plugin_durable_audit_row();
+  FOR EACH ROW EXECUTE FUNCTION plugin_audit_private.plugin_durable_audit_row();
 
 DROP TRIGGER IF EXISTS plugin_durable_audit ON public.plugin_product_secrets;
 CREATE TRIGGER plugin_durable_audit
   AFTER INSERT OR UPDATE OR DELETE ON public.plugin_product_secrets
-  FOR EACH ROW EXECUTE FUNCTION public.plugin_durable_audit_row();
+  FOR EACH ROW EXECUTE FUNCTION plugin_audit_private.plugin_durable_audit_row();
 
 DROP TRIGGER IF EXISTS plugin_durable_audit ON public.plugin_releases;
 CREATE TRIGGER plugin_durable_audit
   AFTER INSERT OR UPDATE OR DELETE ON public.plugin_releases
-  FOR EACH ROW EXECUTE FUNCTION public.plugin_durable_audit_row();
+  FOR EACH ROW EXECUTE FUNCTION plugin_audit_private.plugin_durable_audit_row();
 
 DROP TRIGGER IF EXISTS plugin_durable_audit ON public.plugin_release_artifacts;
 CREATE TRIGGER plugin_durable_audit
   AFTER INSERT OR UPDATE OR DELETE ON public.plugin_release_artifacts
-  FOR EACH ROW EXECUTE FUNCTION public.plugin_durable_audit_row();
+  FOR EACH ROW EXECUTE FUNCTION plugin_audit_private.plugin_durable_audit_row();
 
 DROP TRIGGER IF EXISTS plugin_durable_audit ON public.plugin_licenses;
 CREATE TRIGGER plugin_durable_audit
   AFTER INSERT OR UPDATE OR DELETE ON public.plugin_licenses
-  FOR EACH ROW EXECUTE FUNCTION public.plugin_durable_audit_row();
+  FOR EACH ROW EXECUTE FUNCTION plugin_audit_private.plugin_durable_audit_row();
 
 DROP TRIGGER IF EXISTS plugin_durable_audit ON public.plugin_devices;
 CREATE TRIGGER plugin_durable_audit
   AFTER INSERT OR UPDATE OR DELETE ON public.plugin_devices
-  FOR EACH ROW EXECUTE FUNCTION public.plugin_durable_audit_row();
+  FOR EACH ROW EXECUTE FUNCTION plugin_audit_private.plugin_durable_audit_row();
 
 DROP TRIGGER IF EXISTS plugin_durable_audit ON public.plugin_orders;
 CREATE TRIGGER plugin_durable_audit
   AFTER INSERT OR UPDATE OR DELETE ON public.plugin_orders
-  FOR EACH ROW EXECUTE FUNCTION public.plugin_durable_audit_row();
+  FOR EACH ROW EXECUTE FUNCTION plugin_audit_private.plugin_durable_audit_row();
 
 DROP TRIGGER IF EXISTS plugin_durable_audit ON public.plugin_contact_requests;
 CREATE TRIGGER plugin_durable_audit
   AFTER INSERT OR UPDATE OR DELETE ON public.plugin_contact_requests
-  FOR EACH ROW EXECUTE FUNCTION public.plugin_durable_audit_row();
+  FOR EACH ROW EXECUTE FUNCTION plugin_audit_private.plugin_durable_audit_row();
 
 -- Checked by admin POST handlers before mutation so an unapplied migration
 -- fails closed rather than silently giving an unaudited success.
@@ -3085,6 +3101,8 @@ AS $ready$
     FROM pg_catalog.pg_trigger AS tg
     JOIN pg_catalog.pg_class AS c ON c.oid = tg.tgrelid
     JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
+    JOIN pg_catalog.pg_proc AS p ON p.oid = tg.tgfoid
+    JOIN pg_catalog.pg_namespace AS pn ON pn.oid = p.pronamespace
    WHERE n.nspname = 'public'
      AND c.relname = ANY (ARRAY[
        'products','plugin_product_secrets','plugin_releases',
@@ -3093,7 +3111,11 @@ AS $ready$
      ])
      AND tg.tgname = 'plugin_durable_audit'
      AND NOT tg.tgisinternal
-     AND tg.tgenabled <> 'D';
+     AND tg.tgenabled IN ('O','A')
+     AND tg.tgtype = 29 -- ROW + INSERT + UPDATE + DELETE, AFTER timing
+     AND pn.nspname = 'plugin_audit_private'
+     AND p.proname = 'plugin_durable_audit_row'
+     AND p.prosecdef;
 $ready$;
 
 REVOKE ALL ON FUNCTION public.plugin_durable_audit_ready()
