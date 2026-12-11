@@ -1,3 +1,11 @@
+## ADR-2026-12-07: Separate public media and membership choices
+
+**Status:** Accepted.
+**Decision:** The homepage resolves shared background assets on the server and passes the saved image plus optional video to its existing lightweight compositor. The default video is used only if neither asset is configured. Public membership uses its own DB status; the existing visibility field and RLS policy remain authoritative.
+**Consequences:** Small screens still request no background video. The membership schema is additive and must be present before the new app reads it. No live records change visibility during migration.
+
+---
+
 ## ADR-2026-11-16: Reject content-free contact submissions by structure
 
 **Status:** Accepted.
@@ -266,6 +274,10 @@ The new `lib/billing/service.ts` is the canonical owner of customer and invoice 
 **Decision:** Keep the archive private and preserve immutable stored invoices. Only authenticated admin requests may download file bytes from a same-origin route. The billing service resolves the frozen document key and checksum, and the archive adapter re-reads and checks SHA-256. The route streams bytes with no-store and nosniff, never a signed R2 redirect. Native anchors handle file navigation. MCP retains its separately authorized, expiring signed-URL contract.
 
 **Consequences:** No R2 browser CORS configuration is required for invoice downloads. Tests enforce 403 without admin, 400 for unsupported formats, no redirects, correct content-type/disposition and tamper rejection. There is no retroactive change to issued PDF content. PDF/A and archival compliance still require separate verification.
+
+## Contact sender blocks (2026-12-11)
+
+Separate identity-based contact rules from content rules. The canonical server lookup matches exact case-normalized email and domain. The admin API resolves the selected stored message server-side and atomically mutates the rule and audit entry. Existing requests are retained; direct mailbox traffic is not covered.
 
 ### MCP seller contact email
 The billing MCP dispatcher owns the scoped seller contact email read and conditional update of the singleton billing settings row. The update compares the caller's expected email and writes only seller_email and audit metadata. Issued invoice snapshots and all other seller settings are outside this contract.

@@ -91,6 +91,11 @@ CREATE TABLE IF NOT EXISTS public.members (
   created_at timestamptz DEFAULT now()
 );
 
+-- Additive for projects with an existing members table. Do not change visibility.
+ALTER TABLE public.members
+  ADD COLUMN IF NOT EXISTS membership_status text NOT NULL DEFAULT 'current'
+  CONSTRAINT members_membership_status_check CHECK (membership_status IN ('current', 'former'));
+
 -- ─── social_links ────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS public.social_links (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -2203,7 +2208,7 @@ BEGIN
       WHEN 'gigs' THEN allowed_fields := ARRAY['title','event_date','venue','city','country','ticket_url','festival_name','description','gig_type','status','sold_out','supporting_artists','event_links','photo_storage_path','photo_url','active'];
       WHEN 'releases' THEN allowed_fields := ARRAY['title','type','release_date','description','cover_storage_path','cover_url','streaming_links','tracks','custom_links','artists','active','display_order'];
       WHEN 'bio' THEN allowed_fields := ARRAY['content','achievements','collabs'];
-      WHEN 'members' THEN allowed_fields := ARRAY['name','role','bio','photo_storage_path','photo_url','display_order','active'];
+      WHEN 'members' THEN allowed_fields := ARRAY['name','role','bio','photo_storage_path','photo_url','display_order','active','membership_status'];
       WHEN 'gallery' THEN allowed_fields := ARRAY['alt','caption','display_order','active'];
       WHEN 'media_downloads' THEN allowed_fields := ARRAY['title','description','category','display_order','active'];
       WHEN 'partners' THEN allowed_fields := ARRAY['name','url','category','description','socials','display_order','active','logo_white'];
@@ -2891,3 +2896,51 @@ TO service_role;
 REVOKE ALL PRIVILEGES ON TABLE public.billing_invoice_balances
 FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.billing_invoice_balances TO service_role;
+
+
+-- Contact sender blocks: independent of the word filter, server-side only.
+CREATE TABLE IF NOT EXISTS public.contact_sender_blocks (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  kind text NOT NULL CHECK (kind IN ('email', 'domain')),
+  value text NOT NULL CHECK (length(value) BETWEEN 1 AND 254 AND value = lower(btrim(value))),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (kind, value),
+  CHECK ((kind = 'email' AND value ~ '^[^@[:space:]]+@[^@[:space:]]+$')
+    OR (kind = 'domain' AND value ~ '^[^@[:space:]]+$'))
+);
+ALTER TABLE public.contact_sender_blocks ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.contact_sender_blocks FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, DELETE ON TABLE public.contact_sender_blocks TO service_role;
+
+-- A mutation and its audit event commit together. Only the server service role
+-- can invoke this function; the route independently requires admin MFA.
+CREATE OR REPLACE FUNCTION public.set_contact_sender_block(
+  p_actor uuid, p_kind text, p_id uuid, p_blocked boolean
+) RETURNS void LANGUAGE plpgsql SECURITY INVOKER SET search_path = '' AS $$
+DECLARE
+  v_email text;
+  v_value text;
+  v_rule uuid;
+BEGIN
+  IF p_actor IS NULL OR p_kind IS NULL OR p_kind NOT IN ('email', 'domain')
+    OR p_id IS NULL OR p_blocked IS NULL THEN
+    RAISE EXCEPTION 'Invalid sender block';
+  END IF;
+  IF p_blocked THEN
+    SELECT lower(btrim(email)) INTO v_email FROM public.plugin_contact_requests WHERE id = p_id;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Contact request not found'; END IF;
+    v_value := CASE WHEN p_kind = 'email' THEN v_email ELSE split_part(v_email, '@', 2) END;
+    INSERT INTO public.contact_sender_blocks (kind, value) VALUES (p_kind, v_value)
+      ON CONFLICT (kind, value) DO NOTHING RETURNING id INTO v_rule;
+  ELSE
+    DELETE FROM public.contact_sender_blocks WHERE id = p_id AND kind = p_kind RETURNING id INTO v_rule;
+  END IF;
+  IF v_rule IS NOT NULL THEN
+    INSERT INTO public.plugin_admin_audit (actor, action, target, detail)
+      VALUES (p_actor, CASE WHEN p_blocked THEN 'contact.sender_block' ELSE 'contact.sender_unblock' END,
+        v_rule::text, jsonb_build_object('kind', p_kind));
+  END IF;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.set_contact_sender_block(uuid, text, uuid, boolean) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.set_contact_sender_block(uuid, text, uuid, boolean) TO service_role;

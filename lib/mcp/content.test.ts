@@ -34,6 +34,13 @@ describe('MCP editorial allowlist', () => {
     expect(parseContentChanges('news_posts', 'update', { title: 'Revised' })).not.toHaveProperty('active')
   })
 
+  it('validates former membership without implicitly changing visibility', () => {
+    expect(parseContentChanges('members', 'update', { membership_status: 'former' }))
+      .toEqual({ membership_status: 'former' })
+    expect(() => parseContentChanges('members', 'update', { membership_status: 'hidden' }))
+      .toThrow('Invalid membership_status')
+  })
+
   it('rejects incomplete records, wrong URLs, bad IDs and forbidden creation', () => {
     expect(() => parseContentChanges('gigs', 'create', { title: 'Concert' })).toThrow('Required field')
     expect(() => parseContentChanges('news_posts', 'create', { title: 'News', slug: '../bad' })).toThrow('Invalid slug')

@@ -73,4 +73,24 @@ describe('CSP single source of truth', () => {
   it('pins HSTS with preload', () => {
     expect(headersSource).toContain('max-age=63072000; includeSubDomains; preload')
   })
+  it('permits WebAssembly only on the exact authenticated encoder worker response', async () => {
+    const { default: config } = await import('../../next.config.mjs')
+    const groups = await config.headers!()
+    const workerRoute = '/api/admin/ffmpeg/814.ffmpeg.js'
+    const publicIndex = groups.findIndex(group => group.source === '/(.*)')
+    const workerIndex = groups.findIndex(group => group.source === workerRoute)
+    expect(publicIndex).toBeGreaterThanOrEqual(0)
+    expect(workerIndex).toBeGreaterThan(publicIndex)
+    const policies = groups.flatMap(group => group.headers
+      .filter(header => header.key === 'Content-Security-Policy')
+      .map(header => ({ source: group.source, value: header.value })))
+    expect(policies.filter(rule => rule.value.includes("'wasm-unsafe-eval'")).map(rule => rule.source))
+      .toEqual([workerRoute])
+    const worker = policies.find(rule => rule.source === workerRoute)?.value
+    expect(worker).toContain("script-src 'self' 'wasm-unsafe-eval'")
+    expect(worker).toContain("connect-src 'self'")
+    expect(worker).not.toContain("'unsafe-eval'")
+    expect(worker).not.toContain("'unsafe-inline'")
+  })
+
 })
