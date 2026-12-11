@@ -110,3 +110,12 @@ Chronological and append-only record of source changes. The CI check validates n
 - Failure path: Stale write matches no draft row and must never overwrite a newer revision or issued invoice. Other DB errors must still surface rather than becoming a false conflict.
 - Docs updated: Billing architecture, operations, changelog, QA checklist, development log and this quality journal.
 - Residual risk: No live browser reproduction is completed; the change must pass CI, and original issued invoice `RE-2026-000001` cannot be rebranded by overwriting its stored PDF.
+
+## 2026-12-11 | Record compatibility contract for React Hook Form resolvers 7
+- Scope: Dependency update React Hook Form resolvers 7 in pull request #651 and its existing consumer contract.
+- Root cause: The major resolver upgrade changes validation integration and includes fixes for Zod 4 overloads and async validation.
+- Owner: Repository maintainers own dependency compatibility and lockfile or workflow consistency.
+- Tests: Existing CI and KoSIT validation passed; repeat CI and verify validation errors on representative forms.
+- Failure path: Failed dependency installation, typecheck or tests block release; do not skip the checks.
+- Docs updated: Quality journal for this upgrade.
+- Residual risk: Browser form interactions and async error mapping require smoke verification.
