@@ -338,3 +338,13 @@ See [commerce setup and launch checks](docs/NEUROKORE_COMMERCE.md). All launch c
 - [ ] Verify active versus hidden product and disabled demo downloads.
 - [ ] Verify installer and bundle routes select only matching official product releases, and reject foreign product URLs or missing digest metadata.
 - [ ] Verify native installer signing and actual artifact availability before enabling public distribution. R2 import is not part of this source change.
+
+## GEO and release discovery (2026-11-30)
+- [ ] Verify public release links in desktop, mobile and complete discography index; direct navigation and canonical URLs work after title edits.
+- [ ] Confirm inactive and unknown IDs return 404, read failures do not masquerade as missing releases, unsafe links are omitted, and only public UUIDs appear in the sitemap.
+- [ ] Verify JSON-LD matches rendered release credits, actual tracklists, public members, software and news data. Validate with Schema.org tooling.
+- [ ] Run unit, typecheck, lint, living-doc and local build checks. Verify deployed crawler access independently; no ranking guarantee.
+
+
+- [ ] Run npm run test:geo-tools; run npm run geo:audit after deployment; inspect JSON evidence and verify actual bot access in provider tools.
+- [ ] Dry-run IndexNow with a known changed public URL; once ownership file is live, explicitly submit and record 200/202 acceptance, not indexing claims.

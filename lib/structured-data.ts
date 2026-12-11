@@ -22,6 +22,7 @@ export interface MusicGroupInput {
   imageUrl?: string | null
   logoUrl?: string | null
   sameAs?: string[] | null
+  members?: Array<{ id: string; name: string; role?: string | null }> | null
 }
 
 export interface MusicEventInput {
@@ -41,6 +42,11 @@ export interface MusicEventInput {
 }
 
 const SCHEMA = 'https://schema.org'
+
+/** Stable entity identifier shared across official public pages. */
+export function artistEntityId(origin: string): string {
+  return absoluteUrl(origin, '/') + '#artist'
+}
 
 /** Build an absolute URL from an origin plus a site-relative path. */
 export function absoluteUrl(origin: string, pathOrUrl: string): string {
@@ -80,7 +86,8 @@ function uniqueHttpsUrls(values: Array<string | null | undefined> | null | undef
 }
 
 function isHttpsUrl(value: string | null | undefined): value is string {
-  return typeof value === 'string' && /^https:\/\//i.test(value.trim())
+  if (typeof value !== 'string') return false
+  try { return new URL(value).protocol === 'https:' } catch { return false }
 }
 
 function buildPlace(input: MusicEventInput): JsonLdObject | null {
@@ -109,6 +116,7 @@ export function buildMusicGroupSchema(input: MusicGroupInput): JsonLdObject | nu
   const schema: JsonLdObject = {
     '@context': SCHEMA,
     '@type': 'MusicGroup',
+    '@id': artistEntityId(url),
     name,
     url,
   }
@@ -128,6 +136,14 @@ export function buildMusicGroupSchema(input: MusicGroupInput): JsonLdObject | nu
   const sameAs = uniqueHttpsUrls(input.sameAs)
   if (sameAs.length > 0) schema.sameAs = sameAs
 
+  const members = (input.members ?? []).filter(member => member.name.trim() && /^[a-zA-Z0-9-]+$/.test(member.id))
+  if (members.length) schema.member = members.map(member => ({
+    '@type': 'Person',
+    '@id': absoluteUrl(url, '/') + '#member-' + member.id,
+    name: member.name.trim(),
+    ...(member.role?.trim() ? { jobTitle: member.role.trim() } : {}),
+  }))
+
   return schema
 }
 
@@ -143,6 +159,8 @@ export function buildWebSiteSchema(input: {
   return {
     '@context': SCHEMA,
     '@type': 'WebSite',
+    '@id': absoluteUrl(url, '/') + '#website',
+    publisher: { '@id': artistEntityId(url) },
     name,
     url,
   }
@@ -184,7 +202,7 @@ export function buildMusicEventSchema(input: MusicEventInput): JsonLdObject | nu
       ? `${SCHEMA}/EventCancelled`
       : `${SCHEMA}/EventScheduled`,
     eventAttendanceMode: `${SCHEMA}/OfflineEventAttendanceMode`,
-    performer: { '@type': 'MusicGroup', name: performerName },
+    performer: { '@type': 'MusicGroup', name: performerName, ...(isHttpsUrl(input.url) ? { '@id': artistEntityId(new URL(input.url).origin) } : {}) },
   }
 
   const url = input.url?.trim()
@@ -227,6 +245,8 @@ export function buildSoftwareApplicationSchema(input: {
     '@type': 'SoftwareApplication',
     name: input.name.trim(),
     applicationCategory: 'MultimediaApplication',
+    '@id': input.url.trim() + '#software',
+    publisher: { '@id': artistEntityId(new URL(input.url).origin) },
     url: input.url.trim(),
   }
   if (input.description?.trim()) app.description = input.description.trim()

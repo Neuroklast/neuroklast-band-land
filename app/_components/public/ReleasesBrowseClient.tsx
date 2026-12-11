@@ -1,6 +1,8 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import Link from 'next/link'
+import { releaseDetailPath } from '@/lib/release-discovery'
 import { m } from 'framer-motion'
 import { MusicNote } from '@phosphor-icons/react'
 import { sanitizeExternalHref } from '@/lib/sanitize-href'
@@ -36,6 +38,7 @@ function ReleaseBrowseCard({
   release: PublicReleaseCardItem
   onClick: () => void
 }) {
+  const detailPath = releaseDetailPath(release.id)
   return (
     <article className="cyber-card group relative overflow-hidden border border-border transition-all hover:border-primary/50 hover-chromatic">
       <button
@@ -77,6 +80,7 @@ function ReleaseBrowseCard({
           </div>
         </div>
 
+        {detailPath && <Link href={detailPath} className="pointer-events-auto relative z-[1] inline-flex min-h-[44px] items-center font-mono text-xs text-primary">Release page</Link>}
         {release.streamingLinks.length > 0 ? (
           <div className="flex flex-wrap gap-2">
             {release.streamingLinks.map((link) => {
@@ -103,6 +107,7 @@ function ReleaseBrowseCard({
 }
 
 function SwipeReleaseCard({ release, onClick }: { release: PublicReleaseCardItem; onClick: () => void }) {
+  const detailPath = releaseDetailPath(release.id)
   return (
     <div className="cyber-card group relative overflow-hidden border border-border transition-all hover:border-primary/50 hover-chromatic">
       <button
@@ -130,6 +135,7 @@ function SwipeReleaseCard({ release, onClick }: { release: PublicReleaseCardItem
         <h3 className="truncate font-mono text-sm font-bold uppercase hover-chromatic" title={release.title}>
           {release.title}
         </h3>
+        {detailPath && <Link href={detailPath} className="relative z-[1] inline-flex min-h-[44px] items-center font-mono text-xs text-primary">Release page</Link>}
         {release.type ? (
           <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
             {release.type}

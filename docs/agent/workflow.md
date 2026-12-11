@@ -148,3 +148,9 @@ Keep the configured JDK distribution and version unchanged. The setup-java actio
 
 ### Artifact upload action version 7
 Retain the default archive upload mode for existing multi-file consumers. Direct unarchived mode is single-file only and requires a separate consumer contract. Verify the runner supports the action runtime and exercise artifact download after upgrades.
+
+### Public discovery verification
+After deploying changes to crawlable content, verify anonymous and AI-search user-agent access, canonical URLs, sitemap membership and JSON-LD against visible content. Keep ranking observations separate from technical crawl checks; never claim an AI recommendation from a successful HTTP response.
+
+
+The weekly GEO production audit is a network-only diagnostic, not a build. Run npm run test:geo-tools locally for mocked script contracts; IndexNow requires explicit --submit, verified deployed ownership file, and genuine changed public URLs. Keep provider indexing and citation claims distinct from audit results.

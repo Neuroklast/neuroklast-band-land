@@ -21,6 +21,7 @@ vi.mock('@/lib/supabaseServer', () => ({
         ],
         products: [{ slug: 'neurokore' }],
         soundpacks: [{ id: '12345678-1234-1234-1234-1234567890ab' }],
+        releases: [{ id: '12345678-1234-1234-1234-123456789abc' }],
       }
       const result = { data: data[table] ?? [], error: null }
       const builder = {
@@ -53,13 +54,14 @@ describe('public sitemap route adapter', () => {
     expect(response.status).toBe(200)
     expect(response.headers.get('Content-Type')).toBe('application/xml; charset=utf-8')
     expect(response.headers.get('Cache-Control')).toBe('public, max-age=300, s-maxage=300')
-    expect(queries).toHaveLength(4)
+    expect(queries).toHaveLength(5)
 
     const byTable = Object.fromEntries(queries.map(query => [query.table, query]))
     expect(byTable.news_posts.filters).toContainEqual(['active', true])
     expect(byTable.gigs.filters).toContainEqual(['active', true])
     expect(byTable.products.filters).toEqual([['kind', 'plugin'], ['active', true]])
     expect(byTable.soundpacks.filters).toContainEqual(['active', true])
+    expect(byTable.releases.filters).toContainEqual(['active', true])
     expect(byTable.news_posts.limit).toBe(200)
     expect(byTable.products.limit).toBe(250)
     expect(byTable.soundpacks.limit).toBe(250)
@@ -69,6 +71,7 @@ describe('public sitemap route adapter', () => {
       '/soundpacks/12345678-1234-1234-1234-1234567890ab</loc>',
       '/gigs/live-2026-10-29</loc>',
       '/news/news-1</loc>',
+      '/releases/12345678-1234-1234-1234-123456789abc</loc>',
     ]
     for (const entry of entries) expect(xml).toContain(entry)
     const positions = entries.map(entry => xml.indexOf(entry))

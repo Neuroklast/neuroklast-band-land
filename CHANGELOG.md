@@ -344,3 +344,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### NeuroSub release integration
 - Support product-scoped official NeuroSub release metadata and Windows download redirects when demo downloads are enabled. Licensing support does not redirect to another plugin's account.
+
+### Public discovery (2026-11-30)
+- Add stable, individually indexable release pages with tracklists, external links, sitemap inclusion, metadata and MusicAlbum/MusicRecording markup.
+- Connect public artist, member, event, news and software entities via stable schema identifiers.
+
+
+- Add a weekly network-only crawler diagnosis with downloadable JSON report and an explicit, dry-run-first IndexNow submission command.

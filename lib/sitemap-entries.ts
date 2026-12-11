@@ -1,3 +1,4 @@
+import { releaseDetailPath } from '@/lib/release-discovery'
 import { buildGigSlugMap } from '@/lib/gig-slug'
 import { LEGAL_DOCUMENTS, PUBLIC_LEGAL_LOCALES, localizedLegalPath } from '@/lib/legal-routes'
 
@@ -134,4 +135,12 @@ export function soundpackSitemapUrls(rows: SoundpackSitemapRow[]): SitemapUrl[] 
       changefreq: 'weekly',
       priority: '0.7',
     }))
+}
+
+/** Canonical UUID release URLs; input must contain only public, active rows. */
+export function releaseSitemapUrls(rows: Array<{ id: string }>): SitemapUrl[] {
+  return rows.flatMap(row => {
+    const path = releaseDetailPath(row.id)
+    return path ? [{ loc: BASE_URL + path, changefreq: 'weekly', priority: '0.7' }] : []
+  })
 }
