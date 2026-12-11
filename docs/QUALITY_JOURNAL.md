@@ -174,3 +174,12 @@ Chronological and append-only record of source changes. The CI check validates n
 - Failure path: Failed dependency installation, typecheck or tests block release; do not skip checks.
 - Docs updated: Quality journal documents the upgrade and its acceptance criteria.
 - Residual risk: Real PostgreSQL authentication and connection behavior are not verified by source-only tests.
+
+## 2026-12-11 | Record compatibility contract for React Hook Form resolvers 7
+- Scope: Dependency update React Hook Form resolvers 7 in pull request #651 and its existing consumer contract.
+- Root cause: The major resolver upgrade changes validation integration and includes fixes for Zod 4 overloads and async validation.
+- Owner: Repository maintainers own dependency compatibility and lockfile or workflow consistency.
+- Tests: Existing CI and KoSIT validation passed; repeat CI and verify validation errors on representative forms.
+- Failure path: Failed dependency installation, typecheck or tests block release; do not skip the checks.
+- Docs updated: Quality journal for this upgrade.
+- Residual risk: Browser form interactions and async error mapping require smoke verification.
