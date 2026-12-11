@@ -25,6 +25,9 @@ export default async function ContactInboxPage({
   let cases: ContactCase[] = []
   let orders: OrderMatch[] = []
   let errorMessage = ''
+  let blockStatusAvailable = false
+  let blockedEmails = new Set<string>()
+  let blockedDomains = new Set<string>()
   try {
     const client = db()
     let builder = client.from('plugin_contact_requests')
@@ -45,6 +48,24 @@ export default async function ContactInboxPage({
   } catch {
     errorMessage = 'Support inbox unavailable. Verify Supabase service-role access and schema migration.'
   }
+  try {
+    const targets = cases.map(item => senderBlockTargets(item.email))
+    if (targets.length) {
+      const client = db()
+      const [emailRules, domainRules] = await Promise.all([
+        client.from('contact_sender_blocks').select('value').eq('kind', 'email')
+          .in('value', [...new Set(targets.map(target => target.email))]),
+        client.from('contact_sender_blocks').select('value').eq('kind', 'domain')
+          .in('value', [...new Set(targets.map(target => target.domain))]),
+      ])
+      if (emailRules.error || domainRules.error || !emailRules.data || !domainRules.data) throw new Error('Block status unavailable')
+      blockedEmails = new Set(emailRules.data.map(rule => rule.value))
+      blockedDomains = new Set(domainRules.data.map(rule => rule.value))
+    }
+    blockStatusAvailable = true
+  } catch {
+    // Do not display actionable controls with unknown block status.
+  }
   const countFor = (email: string) =>
     orders.filter(o => o.email.toLowerCase() === email.toLowerCase() && !o.test_deleted_at).length
   return (
@@ -52,6 +73,7 @@ export default async function ContactInboxPage({
       <AdminPageHeader title="Contact inbox"
         description="Customer requests linked to existing orders by self-reported email. Matches help triage; they do not verify ownership." />
       <Link href="/admin/contact-spam" className="text-sm underline">Manage sender blocks</Link>
+      {!blockStatusAvailable && <p role="alert" className="text-sm text-red-300">Sender block status unavailable.</p>}
       {errorMessage && <p role="alert" className="border border-red-700 p-4 text-red-300">{errorMessage}</p>}
       <form method="get" className="flex flex-wrap items-end gap-3 border border-zinc-700 bg-zinc-950 p-4">
         <label className="min-w-56 flex-1 text-sm text-zinc-300">
@@ -94,10 +116,12 @@ export default async function ContactInboxPage({
               </div>
               <p className="whitespace-pre-wrap break-words border-t border-zinc-800 pt-3 text-sm leading-7 text-zinc-200">{item.message}</p>
               <ContactCaseActions id={item.id} email={item.email} isClosed={Boolean(item.closed_at)} />
-              <div className="flex flex-wrap gap-3">
-                <SenderBlockButton id={item.id} kind="email" value={item.email} />
-                <SenderBlockButton id={item.id} kind="domain" value={senderBlockTargets(item.email).domain} />
-              </div>
+              {blockStatusAvailable && <div className="flex flex-wrap gap-3">
+                <SenderBlockButton id={item.id} kind="email" value={item.email}
+                  alreadyBlocked={blockedEmails.has(senderBlockTargets(item.email).email)} />
+                <SenderBlockButton id={item.id} kind="domain" value={senderBlockTargets(item.email).domain}
+                  alreadyBlocked={blockedDomains.has(senderBlockTargets(item.email).domain)} />
+              </div>}
             </article>
           )
         })}

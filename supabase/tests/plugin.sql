@@ -156,3 +156,41 @@ end $$;
 
 
 
+
+-- Sender block contract: exact scope, idempotency, privacy and transactional audit.
+do $$
+declare
+  v_actor uuid;
+  v_case uuid;
+  v_email_rule uuid;
+  v_domain_rule uuid;
+begin
+  select id into v_actor from auth.users limit 1;
+  if v_actor is null then raise exception 'TEST FAILED: actor fixture missing'; end if;
+  insert into public.plugin_contact_requests(name,email,subject,message)
+    values ('Fixture','Spam@Example.invalid','Fixture','Synthetic contact message') returning id into v_case;
+  perform public.set_contact_sender_block(v_actor,'email',v_case,true);
+  perform public.set_contact_sender_block(v_actor,'email',v_case,true);
+  select id into v_email_rule from public.contact_sender_blocks where kind='email' and value='spam@example.invalid';
+  if v_email_rule is null or (select count(*) from public.plugin_admin_audit where target=v_email_rule::text and action='contact.sender_block') <> 1 then
+    raise exception 'TEST FAILED: email block normalization or idempotency';
+  end if;
+  perform public.set_contact_sender_block(v_actor,'domain',v_case,true);
+  select id into v_domain_rule from public.contact_sender_blocks where kind='domain' and value='example.invalid';
+  if v_domain_rule is null then raise exception 'TEST FAILED: domain block missing'; end if;
+  if has_table_privilege('anon','public.contact_sender_blocks','SELECT')
+    or has_table_privilege('authenticated','public.contact_sender_blocks','SELECT')
+    or has_function_privilege('anon','public.set_contact_sender_block(uuid,text,uuid,boolean)','EXECUTE')
+    or has_function_privilege('authenticated','public.set_contact_sender_block(uuid,text,uuid,boolean)','EXECUTE') then
+    raise exception 'TEST FAILED: block rules exposed';
+  end if;
+  perform public.set_contact_sender_block(v_actor,'email',v_email_rule,false);
+  perform public.set_contact_sender_block(v_actor,'email',v_email_rule,false);
+  if exists (select 1 from public.contact_sender_blocks where id=v_email_rule)
+    or not exists (select 1 from public.contact_sender_blocks where id=v_domain_rule)
+    or not exists (select 1 from public.plugin_contact_requests where id=v_case) then
+    raise exception 'TEST FAILED: unblock or historical preservation';
+  end if;
+  perform public.set_contact_sender_block(v_actor,'domain',v_domain_rule,false);
+  delete from public.plugin_contact_requests where id=v_case;
+end $$;
