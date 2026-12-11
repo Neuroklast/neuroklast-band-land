@@ -133,7 +133,8 @@ Chronological and append-only record of source changes. The CI check validates n
 - Scope: Contact Inbox, Contact Spam Filter, public contact action and additive Supabase schema.
 - Root cause: Existing blacklist matched subject/body only, so no durable sender-specific rule or inbox control existed.
 - Owner: Contact sender blocklist server module and transactional database RPC.
-- Tests: Added regression coverage for disabled word filter, exact matching, lookup/mutation failure, database privacy, idempotency and historical preservation; execution and database integration verification pending.
+- Tests: Added regression coverage for disabled word filter, exact matching, lookup/mutation failure, database privacy, idempotency and historical preservation; CI and disposable Plugin commerce contract passed for commit 9f38f2f; final revision and production verification pending.
 - Failure path: Lookup failure prevents delivery; mutation failure does not report success; audit failure rolls back rule change.
 - Operations: Apply additive schema first, deploy app second; rollback app first. Historical messages retained.
+- Docs updated: CHANGELOG.md, QA_CHECKLIST.md, docs/CONTACT_SPAM_PROTECTION.md, docs/agent/security.md, docs/agent/architecture.md, .github/ARCHITECTURE.md and bilingual contact privacy copy.
 - Residual risk: Self-reported sender identity and direct mailbox traffic are outside authentication and scope; local build, CI and production smoke checks pending.
