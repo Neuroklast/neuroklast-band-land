@@ -10,6 +10,8 @@ export default defineConfig({
       '**/node_modules/**',
       '**/dist/**',
       '**/e2e/**',
+      // Executed by the native Node test runner via npm test.
+      'scripts/geo-tools.test.mjs',
       '**/.{idea,git,cache,output,temp}/**',
     ],
     coverage: {

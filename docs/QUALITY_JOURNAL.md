@@ -132,3 +132,12 @@ Chronological and append-only record of source changes. The CI check validates n
 - Residual risk: Scheduled workflow and real IndexNow requests require deployment and operator verification. Automatic CMS-triggered submissions and measured AI citations remain separate work; user-agent simulation does not establish real bot identity.
 
 Audit follow-up: write silent npm output as valid JSON and require matching absolute HTML canonical links; added a corresponding negative and positive regression test. Tests remain unexecuted locally.
+
+## 2026-12-11 | Run GEO CLI tests in their native test runner
+- Scope: Vitest discovery and the main npm test command for GEO command-line tools.
+- Root cause: Vitest discovered a node:test suite and reported no Vitest tests despite successful native assertions.
+- Owner: vitest.config.ts and package.json define disjoint test-runner ownership.
+- Tests: Existing five native assertions remain mandatory via npm test; previous CI passed 275 Vitest suites but failed on duplicate discovery. New CI result pending.
+- Failure path: Either runner returning nonzero fails the combined npm test command.
+- Docs updated: Quality journal records test runner separation; existing GEO operations instructions remain applicable.
+- Residual risk: New head must pass CI; no production indexing or crawler acceptance is implied.

@@ -12,7 +12,7 @@
     "audit:architecture": "node scripts/audit-architecture.mjs --check",
     "audit:legacy": "node scripts/audit-legacy-imports.mjs",
     "check:github-builds": "node scripts/check-github-builds.mjs",
-    "test": "vitest run",
+    "test": "vitest run && npm run test:geo-tools",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:install": "playwright install chromium",
