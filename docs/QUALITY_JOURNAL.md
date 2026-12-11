@@ -110,3 +110,12 @@ Chronological and append-only record of source changes. The CI check validates n
 - Failure path: Stale write matches no draft row and must never overwrite a newer revision or issued invoice. Other DB errors must still surface rather than becoming a false conflict.
 - Docs updated: Billing architecture, operations, changelog, QA checklist, development log and this quality journal.
 - Residual risk: No live browser reproduction is completed; the change must pass CI, and original issued invoice `RE-2026-000001` cannot be rebranded by overwriting its stored PDF.
+
+## 2026-12-11 | Record compatibility contract for jest-dom 8
+- Scope: Dependency update jest-dom 8 in pull request #652 and its existing consumer contract.
+- Root cause: The matcher package drops support for Vitest below version 5; the application already declares Vitest 5.
+- Owner: Repository maintainers own dependency compatibility and lockfile or workflow consistency.
+- Tests: Existing CI and KoSIT validation passed on the dependency head; repeat on the new head, including DOM matcher assertions.
+- Failure path: Failed dependency installation, typecheck or tests block release; do not skip the checks.
+- Docs updated: Quality journal for this upgrade.
+- Residual risk: Future Vitest downgrades would violate the peer dependency contract.
