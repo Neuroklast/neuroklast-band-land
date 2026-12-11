@@ -4,6 +4,7 @@ export type MobileVideoMode = 'same' | 'separate' | 'off'
 
 export const HERO_BACKGROUND_VIDEO_OPACITY = 0.5
 export const DEFAULT_BACKGROUND_VIDEO_OPACITY = 0.3
+export const DEFAULT_BACKGROUND_IMAGE_OPACITY = 0.6
 export const DEFAULT_SITE_BACKGROUND_VIDEO = '/brand/websitebg.scrub.mp4'
 
 function isBundledPublicPath(value: string): boolean {

@@ -1,3 +1,11 @@
+## ADR-2026-12-07: Separate public media and membership choices
+
+**Status:** Accepted.
+**Decision:** The homepage resolves shared background assets on the server and passes the saved image plus optional video to its existing lightweight compositor. The default video is used only if neither asset is configured. Public membership uses its own DB status; the existing visibility field and RLS policy remain authoritative.
+**Consequences:** Small screens still request no background video. The membership schema is additive and must be present before the new app reads it. No live records change visibility during migration.
+
+---
+
 ## ADR-2026-11-16: Reject content-free contact submissions by structure
 
 **Status:** Accepted.
@@ -245,3 +253,28 @@ are preserved byte-for-byte relative to the original rendering.
 ## Billing domain (2026-11-17)
 
 The new `lib/billing/service.ts` is the canonical owner of customer and invoice workflows. Next.js admin server actions and authenticated MCP tools are adapters, not independent persistence implementations. PostgreSQL `billing_prepare_issue` serializes invoice-number reservation with row locks and a per-year sequence. `billing_finalize_issue` requires separate private R2 document archiving before marking an invoice issued. `billing_record_payment` and `billing_approve_mcp_payment` protect outstanding balances transactionally. Issued invoices have an immutable row trigger; payments are linked records. No second direct invoice for Stripe Managed Payments customer receipts. See `docs/BILLING_ARCHITECTURE.md`.
+
+
+## ADR-2026-11-17: Deterministic branded billing PDF rendering
+
+**Status:** Accepted.
+**Scope:** Issued direct-issuer billing PDF only. Existing immutable R2 documents remain untouched.
+
+**Decision:** Keep the finance presentation in `lib/billing/pdf.ts`, called via the existing `renderPdf` export in `lib/billing/documents.ts`. Use PDF 1.4 built-in Helvetica fonts and embed the actual NEUROKLAST red wordmark from `public/brand/nk-logo-red-bold.png` as a PDF image XObject. The renderer loads only the bundled local brand asset through `sharp` and returns `Promise<Buffer>`; the issuance service must await it before archive writes. Vercel file tracing includes that asset. All legal amounts are calculated by the canonical integer-cent domain. Avoid network fetches, external font distribution or browser-dependent headless printing during legal number assignment. Reflow invoice positions with repeated headers and explicit A4 margins.
+
+**Consequences:** Offline, deterministic, consistent branding, compatible with all existing invoice issuance callers. The renderer is not PDF/A or an E-Rechnung. WinAnsi font encoding is insufficient for some non-Western names and must be upgraded separately before issuing invoices containing those scripts. Future logo changes cannot rewrite already issued invoices. Verify real PDF readers, tax fields and pagination before merge.
+
+---
+
+## ADR-2026-11-17: Private billing file delivery through authenticated origin
+
+**Status:** Accepted for PR validation.
+**Context:** Client-side Next.js `Link` navigated to a billing API route that returned HTTP 302 pointing at Cloudflare's private R2 S3 endpoint. Browser preflight was blocked by CORS. The document endpoint could also be invoked by RSC prefetch with `_rsc` and no format.
+
+**Decision:** Keep the archive private and preserve immutable stored invoices. Only authenticated admin requests may download file bytes from a same-origin route. The billing service resolves the frozen document key and checksum, and the archive adapter re-reads and checks SHA-256. The route streams bytes with no-store and nosniff, never a signed R2 redirect. Native anchors handle file navigation. MCP retains its separately authorized, expiring signed-URL contract.
+
+**Consequences:** No R2 browser CORS configuration is required for invoice downloads. Tests enforce 403 without admin, 400 for unsupported formats, no redirects, correct content-type/disposition and tamper rejection. There is no retroactive change to issued PDF content. PDF/A and archival compliance still require separate verification.
+
+## Contact sender blocks (2026-12-11)
+
+Separate identity-based contact rules from content rules. The canonical server lookup matches exact case-normalized email and domain. The admin API resolves the selected stored message server-side and atomically mutates the rule and audit entry. Existing requests are retained; direct mailbox traffic is not covered.

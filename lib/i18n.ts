@@ -203,6 +203,7 @@ const translations: Record<string, Record<string, string>> = {
   'bio.showLess':              { en: 'Show Less', de: 'Weniger anzeigen', uk: 'Показать меньше', it: 'Mostra meno', es: 'Mostrar menos', pt: 'Mostrar menos', ja: '表示を減らす', ko: '덜 보기' },
   'bio.empty':                 { en: 'Biography coming soon.', de: 'Biografie folgt in Kürze.', uk: 'Биография скоро появится.', it: 'Biografia in arrivo.', es: 'Biografía próximamente.', pt: 'Biografia em breve.', ja: '経歴は近日公開。', ko: '바이오그래피 준비 중.' },
   'bio.members':               { en: 'Line-up', de: 'Line-up', uk: 'Состав', it: 'Formazione', es: 'Formación', pt: 'Formação', ja: 'メンバー', ko: '멤버' },
+  'bio.formerMembers':         { en: 'Former Members', de: 'Ehemalige Mitglieder', uk: 'Колишні учасники', it: 'Ex membri', es: 'Exmiembros', pt: 'Ex-membros', ja: '元メンバー', ko: '이전 멤버' },
   'bio.achievements':          { en: 'Achievements', de: 'Erfolge', uk: 'Достижения', it: 'Risultati', es: 'Logros', pt: 'Conquistas', ja: '実績', ko: '업적' },
   'bio.collabs':               { en: 'Collaborations', de: 'Kollaborationen', uk: 'Совместные работы', it: 'Collaborazioni', es: 'Colaboraciones', pt: 'Colaborações', ja: 'コラボレーション', ko: '콜라보레이션' },
 

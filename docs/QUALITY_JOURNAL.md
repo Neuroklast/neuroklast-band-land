@@ -75,6 +75,70 @@ Chronological and append-only record of source changes. The CI check validates n
 - Tests: CI PostgreSQL tests apply the single canonical schema twice and check payment/number security and direct client role revocation. Infrastructure smoke test used a disposable R2 object; no real invoice data.
 - Residual risk: PR not merged, no end-to-end production admin use, no retention lock, backup/restore, complete GoBD process validation or tax owner approval. Real invoices and number-series activation remain deliberately unperformed.
 
+
+## 2026-11-17 — Invoice-brand visual fidelity and issue gate
+
+- Root cause: Initial PDF generator was plain unbranded Helvetica text despite the available official `nk-mark.svg`; a legal invoice must be reproducible and readable without online rendering.
+- Change: Isolated, deterministic PDF layout module with canonical mark vector, table, pagination, totals and payment details. All issuance paths continue to use the single `renderPdf` contract.
+- Tests: Byte structure, invariant amount/tax rendering, logo commands, multi-page behavior, document reading and controlled live deployment are release gates. Do not touch other signed archived documents. Unicode beyond WinAnsi and PDF/A-3 still require subsequent development.
+
+## 2026-11-17 | Replace unbranded invoicing PDF before the first Four Runners invoice
+- Scope: Direct-seller invoice presentation, immutable PDF document generation and the first 120 EUR DJ invoice for the Four Runners Club.
+- Root cause: The initial primitive PDF used a one-column monospaced-feeling layout without the canonical NK brand mark, risking a poor professional presentation.
+- Owner: The new `lib/billing/pdf.ts` renderer owns A4 layout and vector branding; `lib/billing/documents.ts` retains the canonical document API for `lib/billing/service.ts`.
+- Tests: Verify PDF structure, logo path, WinAnsi escaping, page count, unit sums, long invoice pagination, independent PDF viewer output and complete GitHub quality checks.
+- Failure path: Broken PDF layout or mismatched amount fails validation before issuing; archive failures keep the same reserved invoice ID for retry without duplicating legal numbers.
+- Docs updated: Updated `.github/ARCHITECTURE.md`, `QA_CHECKLIST.md`, billing architecture and operations, development log, changelog and this quality journal.
+- Residual risk: PDF/A-3 and fully Unicode embedded fonts are not supported; this must not be mistaken for an EN16931 e-invoice or certified GoBD workflow.
+
+## 2026-11-17 | Fix private billing download redirects and incorrect PDF logo
+- Root cause: admin download route returned 302 to presigned R2 S3 endpoint, triggering browser CORS/preflight failures; Next `Link` invoked RSC navigation for files. The renderer used a synthetic NK vector mark instead of the actual branded red wordmark.
+- Implementation: same-origin authenticated binary delivery with verified immutable R2 SHA-256, native document anchors, no-cache headers, approved `nk-logo-red-bold.png` embedded into PDF and explicit Vercel file tracing.
+- Scope: no changes to billing sequence allocation, issued invoice objects, customer identity, financial values, R2 public permissions or MCP signed-URL access.
+- Required verification: CI typecheck/lint/tests, actual PDF visual render, authorized and unauthorized downloads, no external redirects, post-deploy smoke. These validations are not claimed complete here.
+- Owner: Billing archive adapter and canonical service own verified reads; admin route owns same-origin responses; PDF renderer owns actual wordmark layout.
+- Tests: Added route denial/format/redirect/no-store contracts, immutable SHA-256 reads and multipage image XObject checks; CI and visual rendering remain release gates.
+- Failure path: Authentication denial returns 403, invalid format 400, missing or tampered objects fail closed; numbered original invoice objects are never rewritten.
+- Docs updated: Updated architecture ADR, billing architecture, operations runbook, QA checklist, development log, changelog and this journal.
+- Residual risk: CI and live browser checks are pending, rendered PDF logo fidelity is not visually certified, and issued invoice branding cannot be retroactively changed without a reviewed process.
+
+## 2026-11-17 | Explicit stale-draft conflict recovery after invoice issuance
+- Scope: Billing service optimistic draft update, admin server action and invoice detail conflict notice.
+- Root cause: Production invoice `RE-2026-000001` was issued at 17:15:33 UTC, and a stale form submitted an update at 17:15:36 UTC. Revision and issued-status protection worked, but the generic exception surfaced as HTTP 500.
+- Owner: Canonical `lib/billing/service.ts` owns `BillingDraftConflictError`; the admin action maps that domain conflict to a reload; the detail page owns the visible notice.
+- Tests: Added action tests for optimistic conflict, unrelated failure propagation and normal success redirection. End-to-end browser verification remains pending.
+- Failure path: Stale write matches no draft row and must never overwrite a newer revision or issued invoice. Other DB errors must still surface rather than becoming a false conflict.
+- Docs updated: Billing architecture, operations, changelog, QA checklist, development log and this quality journal.
+- Residual risk: No live browser reproduction is completed; the change must pass CI, and original issued invoice `RE-2026-000001` cannot be rebranded by overwriting its stored PDF.
+
+## 2026-12-07 | Restore site background and archive band membership
+- Scope: Public homepage compositor, members CMS, public viewer projection and additive membership schema.
+- Root cause: The public compositor only received video props; the member record conflated display with current membership.
+- Owner: Homepage resolves saved media; existing compositor owns responsive display. Members table owns status, while the existing public visibility policy is unchanged.
+- Tests: Reproduced four broken image branches in the active React compositor; verified desktop override, compact image fallback, failed-video recovery and status persistence on synthetic rows.
+- Failure path: A broken configured video reveals the image; a hidden former profile does not enter the public projection; invalid status values are rejected.
+- Docs updated: Architecture, admin, security, changelog and QA checklist.
+- Residual risk: Preview and production need the additive schema before rendering the new app; verify the exact deployed revision and live public URL.
+
+## 2026-12-07 | Repair the protected video encoder policy
+- Scope: Admin FFmpeg Worker response headers and a local browser encoding smoke test.
+- Root cause: The shared production page CSP also governs the separate Worker and prevents its WebAssembly module from compiling.
+- Owner: Next header configuration uses the shared security module with a dedicated exact Worker route.
+- Tests: Real Chromium and bundled FFmpeg reject the old policy and encode a tiny synthetic MP4 with the new one; route tests preserve private authorization.
+- Failure path: Failed or unauthorized requests receive no executable encoder bytes; public routes never gain the Worker exception.
+- Docs updated: Security, QA checklist, operational workflow and changelog.
+- Residual risk: Live protected upload must still be confirmed in a real administrator session; local browser verification does not write to storage.
+
+## 2026-12-11 | Contact sender and domain blocks
+- Scope: Contact Inbox, Contact Spam Filter, public contact action and additive Supabase schema.
+- Root cause: Existing blacklist matched subject/body only, so no durable sender-specific rule or inbox control existed.
+- Owner: Contact sender blocklist server module and transactional database RPC.
+- Tests: Added regression coverage for disabled word filter, exact matching, lookup/mutation failure, database privacy, idempotency and historical preservation; CI and disposable Plugin commerce contract passed for commit 9f38f2f; final revision and production verification pending.
+- Failure path: Lookup failure prevents delivery; mutation failure does not report success; audit failure rolls back rule change.
+- Operations: Apply additive schema first, deploy app second; rollback app first. Historical messages retained.
+- Docs updated: CHANGELOG.md, QA_CHECKLIST.md, docs/CONTACT_SPAM_PROTECTION.md, docs/agent/security.md, docs/agent/architecture.md, .github/ARCHITECTURE.md and bilingual contact privacy copy.
+- Residual risk: Self-reported sender identity and direct mailbox traffic are outside authentication and scope; local build, CI and production smoke checks pending.
+
 ## 2026-12-11 | Record checkout 7 workflow security contract
 - Scope: GitHub Actions checkout 7 dependency update and its pull request security defaults.
 - Root cause: Checkout 7 tightens fork pull request checkout restrictions for privileged events, protecting against untrusted code execution.

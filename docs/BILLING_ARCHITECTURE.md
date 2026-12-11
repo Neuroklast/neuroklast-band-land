@@ -64,3 +64,20 @@ A manually recorded payment must have a unique UUID supplied with the form, sent
 An invoice draft can opt into `e_invoice_profile=xrechnung` only with the reviewed `vat_registered` tax mode and German seller/buyer. Buyer reference (BT-10), actual seller contact name/phone/email, buyer email, IBAN, complete addresses and seller tax identifier are mandatory; arbitrary `n/a` values are not generated automatically. `previewBillingXRechnung` validates without allocating any invoice number; the issuing service repeats validation before and after number allocation. An issued XRechnung archives an immutable `.xml` object alongside PDF/ODT/FODT and commits its SHA-256 + key transactionally.
 
 The generator uses maintained `@e-invoice-eu/core` and its JSON Schema checks. An **independent** official KoSIT XRechnung 3.0.2 XSD/Schematron workflow is recorded under `.github/workflows/billing-kosit.yml`. Its outcome is a hard acceptance criterion. A successful local JSON Schema run alone is not evidence of legal/technical conformance; no production feature flag should be switched on until the official independent validator and accounting review both pass.
+
+
+## Branded invoice PDF (2026-11-17)
+
+The single PDF renderer is `lib/billing/pdf.ts`, invoked by the existing `renderPdf` contract in `lib/billing/documents.ts`. The PDF embeds the approved red NK bold logo from `public/brand/nk-logo-red-bold.png` as an image XObject; the logo is loaded from the server-bundled asset without browser, network, or external font downloads at invoice-issue time. Layout includes A4 margins, legal seller and buyer details, dates, line-item table with pagination, gross total, § 19 UStG note where applicable, payment instructions, and page counters. Financial values still come exclusively from `calculateInvoice`, based on frozen integer-cent snapshots.
+
+The resulting file remains an ordinary PDF 1.4, **not** PDF/A-3, ZUGFeRD or an EN16931 e-invoice. Customers with characters outside the built-in WinAnsi font repertoire are not fully supported; issuance for those customers requires a separate embedded Unicode font follow-up. Verify every issued PDF in a reader and never regenerate an already-issued document with a changed renderer or logo.
+
+## Same-origin authenticated document delivery (2026-11-17)
+
+The admin GET route `/api/admin/billing/[id]/document?format=...` streams the already issued PDF/ODT/FODT/XRechnung artifact from the dedicated private R2 bucket after `admin()` authorization. It does **not** redirect the browser to a presigned R2 URL. The archive reader checks the canonical object key, 8 MiB size limit and the frozen invoice SHA-256 before returning bytes. HTTP responses use no-store and nosniff; PDF is displayed inline, other files are attachments. The admin uses native anchors, not Next.js `Link` or RSC-prefetch navigation. MCP still uses short-lived, authenticated signed URLs as a separate integration contract.
+
+The PDF renderer embeds the approved NEUROKLAST red NK bold logo from `public/brand/nk-logo-red-bold.png` as an image in each PDF, rather than drawing the invented NK initials symbol. The image file is explicitly included in serverless function tracing. The renderer remains limited to PDF 1.4 with the documented font and tax compliance limitations. Existing issued PDF objects MUST NOT be overwritten or re-rendered, even for cosmetic changes. A reviewed correction/copy workflow would have to be a separate feature.
+
+### Stale draft after issuance
+
+The PostgreSQL optimistic update changes a draft only where both `status='draft'` and the submitted revision match. Zero matched rows indicates an expected conflict, including a form that was opened before an invoice was issued. The service raises `BillingDraftConflictError` and the server action redirects to the canonical current invoice with `?stale=1`. The detail view visibly explains the conflict. The action never retries an edit on an issued or changed invoice, and unrelated database errors remain errors.

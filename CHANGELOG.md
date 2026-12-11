@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Add independent exact sender and domain blocks to Contact Inbox, with removal in Contact Spam Filter and server-side enforcement before storage or delivery.
+
+- Fix admin background-video optimization by permitting WebAssembly only inside the protected FFmpeg worker. The public website policy is unchanged.
+
+- Restore the saved site background image on the homepage, including compact screens and unavailable video.
+- Add former member profiles, independent of website visibility and preserved across legacy imports.
+- Bump vulnerable npm dependencies without disabling the audit gate.
+
 - Reject contact-form submissions containing only the same standalone URL in subject and body, including automated colon-wrapped echoes. Do not persist them or send them through Resend; preserve ordinary enquiries with links. Add regression tests and document the seven-message inbox review.
 
 - Enforce living architecture documentation through a new pull-request CI gate, quality baseline and evidence journal.
@@ -325,3 +333,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 
 - Provision a dedicated EU R2 bucket for invoice archives and apply two billing-specific database changes remotely with explicit default-role permission revocation, keeping the repository's canonical-only `supabase/schema.sql` discipline. The feature remains a draft until the production release gates pass.
+
+
+- Brand new customer-facing billing PDFs with the canonical NK vector logo, legible A4 invoice layout, paginated position table and payment summary while retaining deterministic offline generation.
+
+- Fix authenticated PDF/ODT/FODT/XRechnung downloads by serving checksum-verified private R2 archive bytes through the same-origin admin API rather than redirecting browsers to presigned S3 URLs. Use native links instead of Next.js RSC navigation for documents.
+- Replace the temporary NK PDF monogram with the full approved red NK bold logo from the bundled brand asset for newly issued PDFs. Already issued archive objects remain unchanged.
+
+- Return stale invoice-editor submissions to the current invoice with an explicit conflict explanation rather than surfacing optimistic-concurrency rejections as HTTP 500. Preserve immutable issued invoices and do not auto-retry conflicting changes.

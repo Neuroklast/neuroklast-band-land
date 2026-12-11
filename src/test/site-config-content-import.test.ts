@@ -194,6 +194,20 @@ describe('buildImportRows', () => {
     expect(result.staleIds.sort()).toEqual(['old-extra', 'old-kay-2'].sort())
   })
 
+  it('cannot delete or republish former members during a legacy roster import', () => {
+    const result = reconcileImportedMembers(
+      [{ id: 'legacy-id', name: 'Former Artist', active: true }, { id: 'active-id', name: 'Hidden Current', active: true }],
+      [
+        { id: 'archived', name: 'Former Artist', membership_status: 'former' },
+        { id: 'archived-not-in-import', name: 'Other Former', membership_status: 'former' },
+        { id: 'active-id', name: 'Hidden Current', membership_status: 'current' },
+      ],
+    )
+    expect(result.staleIds).toEqual([])
+    expect(result.matchedIds).toEqual(new Set(['active-id']))
+    expect(result.rows).toEqual([{ id: 'active-id', name: 'Hidden Current' }])
+  })
+
   it('collects all media URLs', () => {
     const urls = collectMediaUrls(sampleExport.data)
     expect(urls).toContain('https://wsrv.nl/?url=.../mno')

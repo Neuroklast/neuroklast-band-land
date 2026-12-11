@@ -1,5 +1,17 @@
 # QA checklist
 
+## Admin background video
+
+- [ ] A signed-in admin can encode a tiny local MP4 before storage upload. The Worker has one scoped CSP with WebAssembly compilation, no JS eval and only same-origin scripts.
+- [ ] Public routes and the other FFmpeg assets retain the existing CSP; anonymous Worker requests remain forbidden.
+
+## Background and former members
+
+- [ ] Save a site-wide image in admin. Verify it on the public desktop page (without configured video) and on mobile (no MP4 request).
+- [ ] Verify a configured desktop video still works, and a media failure reveals the saved image.
+- [ ] After applying the additive schema, mark an already-hidden profile Former and verify it stays hidden. Explicitly show a test profile, verify the former list, then hide again; retain photo and biography.
+
+
 ## Plugin admin API error contracts (2026-11-15)
 
 - [ ] Missing sign-in returns 401; missing admin permission or MFA returns 403, with the existing MFA remediation text.
@@ -284,3 +296,35 @@ See [commerce setup and launch checks](docs/NEUROKORE_COMMERCE.md). All launch c
 - [ ] Verify XML tax groups, buyer reference, seller contacts and invoice number against an independent EN16931 reference.
 - [ ] Check optional XML profile fails closed for unverified/§19 tax modes, unsupported cross-border customers, and missing electronic addresses.
 - [ ] Verify immutable XRechnung XML SHA-256 and R2 archive retry behavior.
+
+
+## 2026-11-17 — Branded invoice PDF QA
+- [x] PDF renderer embeds the approved red NK bold logo as an image XObject, A4 media box, table headings, seller/buyer information, totals and § 19 UStG statement for Kleinunternehmer (source-level validation; viewer rendering is still outstanding).
+- [x] Shared `renderPdf` contract returns `Promise<Buffer>` and reads only a locally bundled brand asset without network requests at issue time.
+- [ ] Inspect 120 EUR Paradox Party PDF visually, verify printed text, right alignment and all tax/payment details.
+- [ ] Complete CI unit tests, typecheck, lint, audit and archive contract tests for the branch.
+- [ ] Verify production deployment and archived R2 document SHA before issuing invoice `26354dad-1098-4d08-97c7-fbb52e46d63a`.
+- [ ] Confirm invoice state `issued`, assigned number and secure PDF availability; never regenerate an issued archive in place.
+
+## Invoice document download regression tests (2026-11-17)
+
+- [x] Automated route contract covers PDF inline, ODT/FODT/XRechnung attachments, missing/unsupported formats, denied admin access, no R2 redirect, no-store/nosniff and archive read failure.
+- [x] Archive unit test checks original R2 bytes against immutable SHA-256 and rejects tampering.
+- [x] PDF unit tests check image XObject, real wordmark draw command, invoice numbers, total fields and repeat logo on multipage invoices. Source-level verification only.
+- [ ] Verify actual PDF in a renderer: full logo present and uncut, no black background, clear text and no collisions.
+- [ ] Verify download behavior in production with authenticated admin session; ensure browser network panel contains no R2 redirect or CORS failure.
+- [ ] Verify expired login and unauthorized session cannot access the bytes.
+- [ ] Confirm old `RE-2026-000001.pdf` remains unchanged and record a separate copy/correction process if branding must be updated.
+
+## Stale invoice editor conflict recovery (2026-11-17)
+
+- [x] Automated action test covers a stale revision redirect to the canonical invoice detail and distinguishes unrelated database errors.
+- [ ] Browser test: open a draft in one tab, issue in another, attempt stale save in first tab. The old form must not overwrite the issued invoice and the current state must display the conflict message, without HTTP 500.
+- [ ] Verify stale revisions on an editable draft require deliberate review of the newer values, not automatic conflict resolution.
+
+## Contact sender blocks
+
+- [ ] Apply additive schema and verify anon/authenticated cannot access rules or invoke mutation RPC.
+- [ ] Block a synthetic sender, submit again, verify no new inbox record or Resend delivery; unrelated address passes. Repeat for domain, including case variants and distinct subdomains.
+- [ ] Unblock in Contact Spam Filter; confirm subsequent legitimate submission succeeds. Repeat block/unblock requests and simulate DB/audit errors.
+- [ ] Verify non-admin, AAL1, cross-origin and malformed mutation requests cannot change rules. Existing messages remain intact.

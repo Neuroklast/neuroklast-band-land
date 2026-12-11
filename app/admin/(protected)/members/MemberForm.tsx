@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { MemberStatusField } from './MemberStatusField'
 import { createMember } from '@/app/admin/_actions/members'
 import { AdminField } from '@/app/admin/_components/AdminField'
 import { MediaSourcePicker } from '@/app/admin/_components/MediaSourcePicker'
@@ -45,6 +46,7 @@ export default function MemberForm() {
         <AdminField id="member-role" label="Role" labelClassName={labelClass}>
           <input id="member-role" name="role" placeholder="Vocals, Guitar, …" className={inputClass} />
         </AdminField>
+        <MemberStatusField id="member-status" inputClass={inputClass} labelClass={labelClass} />
       </div>
       <AdminField id="member-bio" label="Short bio" labelClassName={labelClass}>
         <textarea id="member-bio" name="bio" rows={3} className={inputClass} />

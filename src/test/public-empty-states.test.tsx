@@ -90,3 +90,25 @@ describe('public section empty states', () => {
     expect(screen.getByText(/open archive/i)).toBeInTheDocument()
   })
 })
+
+describe('public member sections', () => {
+  const member = (id: string, membershipStatus: 'current' | 'former') => ({
+    id, name: id, membershipStatus, role: 'Vocals', bio: null, photoUrl: null,
+  })
+
+  it('lists former profiles separately without duplicating them in the current line-up', () => {
+    renderWithLocale(<BioSection content="Band bio" members={[
+      member('Current Artist', 'current'), member('Former Artist', 'former'),
+    ]} />)
+    const formerHeading = screen.getByRole('heading', { name: /Former Members|Ehemalige Mitglieder/i })
+    const currentHeading = screen.getByRole('heading', { name: 'Line-up' })
+    expect(formerHeading.parentElement).toContainElement(screen.getByRole('button', { name: 'Open Former Artist' }))
+    expect(currentHeading.parentElement).not.toContainElement(screen.getByRole('button', { name: 'Open Former Artist' }))
+    expect(currentHeading.parentElement).toContainElement(screen.getByRole('button', { name: 'Open Current Artist' }))
+  })
+
+  it('does not render a former-members section when there are no visible former profiles', () => {
+    renderWithLocale(<BioSection content="Band bio" members={[member('Current Artist', 'current')]} />)
+    expect(screen.queryByRole('heading', { name: /Former Members|Ehemalige Mitglieder/i })).not.toBeInTheDocument()
+  })
+})

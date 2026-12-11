@@ -7,6 +7,7 @@ import { hasFilledHoneypot, isMirroredUrlOnlySubmission, isUnsolicitedSalesPitch
 import { verifyContactTurnstile } from '@/lib/contact-turnstile'
 import { checkContactRateLimit } from '@/lib/server-rate-limit'
 import { db } from '@/lib/neurokore/server'
+import { isContactSenderBlocked } from '@/lib/contact-sender-blocklist-server'
 
 function escapeHtml(str: string): string {
   return str
@@ -53,6 +54,7 @@ export async function submitContact(
   // Explicit admin blacklist takes precedence over sales-pitch screening.
   // Block before persistence, email delivery or challenge verification.
   try {
+    if (await isContactSenderBlocked(email)) return { error: 'spam_suspected' }
     const { data, error } = await db().from('site_config')
       .select('value').eq('key', CONTACT_SPAM_CONFIG_KEY).maybeSingle()
     if (error) throw error

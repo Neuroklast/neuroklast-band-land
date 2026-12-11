@@ -2,6 +2,16 @@
 
 Entries are in **reverse chronological order** (newest first).
 
+## Session: 2026-12-07 — former members
+
+**Branch:** `feat/former-members`.
+
+The member form reproduced the missing state: it only provides “Visible on site”; the public Bio only loads visible rows and puts all of them in one Line-up. Keep `active` as the existing publication flag and add a separate constrained membership status, defaulting to current without touching visibility or content. Cover the admin create/edit/list and editorial validation, homepage projection and grouped rendering, and legacy import reconciliation. Existing profiles, photos and overlays remain intact; no bulk status or visibility changes. Apply the additive schema before code rollout; reverting the app retains the new DB column and leaves visibility untouched. Test grouping, fail-closed invalid writes and import preservation with local fixtures; no production writes.
+
+**Local evidence:** The initial roster and legacy-import regressions ran red; the repaired editor saves the former status without publishing or touching unedited photos. The isolated PostgreSQL contract checks both public and hidden former profiles and rejects unknown status values. No production records were edited.
+
+---
+
 ## Session: 2026-11-16 — contact form inbox review and URL-only bot screening
 
 **Agent:** ChatGPT
@@ -317,3 +327,16 @@ Extended billing domain and schema with buyer references, seller contact fields 
 
 ## 2026-11-17 — R2 and Supabase setup for billing
 Provisioned the private EU `neuroklast-billing-private` bucket and verified S3 read/write/delete via the existing project credentials. Added the production Vercel environment selector without altering public media storage. Applied two billing-only changes through the Supabase migration API while keeping `supabase/schema.sql` as the repository's sole idempotent schema source, without tracked migration files. Applied service-only privilege hardening to the connected database, verified tables/RLS and SQL privileges. Confirmed XRechnung issuance is explicitly disabled in production. PR #645 remains draft and undeployed. See `docs/BILLING_OPERATIONS.md`.
+
+
+## 2026-11-17 — Invoice PDF branding before first legal issue
+
+User requested the existing red NK logo and professional A4 layout on the 120.00 EUR Paradox Party invoice before final issuance. New deterministic `lib/billing/pdf.ts` draws the canonical NK vector as PDF paths and paginates line items; `lib/billing/documents.ts` retains the synchronous existing API. PDF is generated only from the immutable invoice snapshot, with no remote assets. Added PDF branding and pagination unit tests. The existing draft stays unchanged until the renderer passes CI and a production deployment is verified.
+
+## 2026-11-17 — Billing download and canonical logo follow-up
+
+Corrected the authenticated billing document download flow so that the browser receives binary PDF/ODT/FODT/XML from `neuroklast.net` instead of following a 302 to R2 S3 and failing CORS. Replaced Next.js `Link` navigation with document anchors. Shared R2 archive reader validates frozen SHA-256 and canonical key. The invoice PDF now embeds `public/brand/nk-logo-red-bold.png`, not the synthetic NK symbol. Added route/archive and logo tests. Existing issued documents are immutable and not overwritten. Actual rendered PDF, CI and production smoke verification are still required.
+
+## 2026-11-17 — Stale billing draft revision recovery
+
+Read-only production verification found `RE-2026-000001` issued at 17:15:33 UTC, followed by an attempted old-form update at 17:15:36 UTC. The guarded update correctly matched no rows, but the error became an opaque 500. Converted the expected race into a typed domain conflict, redirected to the canonical invoice and displayed a clear warning. Added action regression tests. No invoice rows or archive objects were changed.
