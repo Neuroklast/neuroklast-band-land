@@ -254,3 +254,9 @@ This directive instructs browsers to upgrade any HTTP sub-resource requests to H
 
 ## 2026-11-30 — Discovery is not equivalent to ranking
 An overlay and a listing are not a canonical release document. Use persistent CMS identifiers, linked server-rendered pages, actual track data and one shared path helper. Treat crawl access, indexing and AI citations as separate outcomes. Never invent credits or reviews.
+
+## 2026-11-15 — privileged mutations and audit evidence must commit atomically
+
+A PostgREST `.insert()` can return `{ error }` without throwing, and standalone audit writes after a committed mutation cannot make the original write atomic. Catch-and-ignore audit callbacks therefore create undetectable gaps, while turning them into HTTP errors after success risks duplicate retries. Use a PostgreSQL AFTER ROW audit trigger in the same transaction as the mutation. Do not log keys, license material, contact messages or payment PII; store metadata such as changed column names and record IDs. Preserve history when products are deleted. Privileged routes must assert that the migration is installed before changing data, and use the verified actor in PostgREST request metadata. CI should inject journal failures and prove the parent mutation rolls back.
+
+---

@@ -348,3 +348,16 @@ See [commerce setup and launch checks](docs/NEUROKORE_COMMERCE.md). All launch c
 
 - [ ] Run npm run test:geo-tools; run npm run geo:audit after deployment; inspect JSON evidence and verify actual bot access in provider tools.
 - [ ] Dry-run IndexNow with a known changed public URL; once ownership file is live, explicitly submit and record 200/202 acceptance, not indexing claims.
+
+## Durable plugin audit (2026-11-15)
+
+- [ ] Run the disposable PostgreSQL plugin commerce contract after applying canonical `supabase/schema.sql`; confirm eight audit triggers are present and enabled, including contact-case status changes.
+- [ ] Inject an audit insert failure and verify the parent product insert fully rolls back. Verify audit `detail` never contains key ciphertext, hashes, email or contact message.
+- [ ] Delete an eligible hidden test product: its audit records must survive with product FK detached; a final `row.products.delete` event must remain.
+- [ ] Verify actor user UUID for admin product/licence/release mutations, including manual order reconcile; automated system writes may have a null actor.
+- [ ] Missing/unavailable `plugin_durable_audit_ready()` must stop privileged writes with a safe 503 before any mutation.
+- [ ] **Deploy order:** apply `supabase/schema.sql` via `npm run db:schema` to Production explicitly before merging this app change; verify readiness and production journal; never execute migrations at runtime startup.
+
+### Audit authorization regression
+- [ ] Verify authenticated admin product updates audit auth.uid(), including when a forged actor header is supplied; authenticated and anonymous callers cannot directly insert audit rows or execute the private trigger.
+- [ ] Verify trusted service-role actor forwarding and readiness rejection of a replica-only trigger.

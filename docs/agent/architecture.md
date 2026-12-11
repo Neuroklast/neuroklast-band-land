@@ -153,3 +153,9 @@ Billing is its own domain under `lib/billing/`. Generated PDF/FODT documents liv
 Billing invoice payment balances are aggregated in the security-invoker `billing_invoice_balances` view and served only to authenticated administrator endpoints. Every year requires an explicitly confirmed sequence. The CSV ledger export is read-only and excludes tax-filing or DATEV claims. See `docs/BILLING_ARCHITECTURE.md`.
 
 - Contact sender rules use `contact_sender_blocks` with unique kind/value and transactional audit RPC; the public form checks the canonical server-side lookup before any persistence or Resend. Apply the additive schema before application deployment.
+
+### Plugin audit schema application
+Use the existing explicit `npm run db:schema` entrypoint on the reviewed canonical schema before deploying the audit-dependent app changes. Do not introduce a parallel migration directory. Verify trigger readiness and the disposable PostgreSQL rollback and deletion contracts before production application.
+
+### Audit trigger ownership
+The private plugin_audit_private schema owns trigger-only privileged audit insertion. The canonical schema grants no usage or execute access to API roles. Existing product RLS remains authoritative; the trigger does not grant product mutation rights.
