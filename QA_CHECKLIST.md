@@ -321,3 +321,10 @@ See [commerce setup and launch checks](docs/NEUROKORE_COMMERCE.md). All launch c
 - [x] Automated action test covers a stale revision redirect to the canonical invoice detail and distinguishes unrelated database errors.
 - [ ] Browser test: open a draft in one tab, issue in another, attempt stale save in first tab. The old form must not overwrite the issued invoice and the current state must display the conflict message, without HTTP 500.
 - [ ] Verify stale revisions on an editable draft require deliberate review of the newer values, not automatic conflict resolution.
+
+## Contact sender blocks
+
+- [ ] Apply additive schema and verify anon/authenticated cannot access rules or invoke mutation RPC.
+- [ ] Block a synthetic sender, submit again, verify no new inbox record or Resend delivery; unrelated address passes. Repeat for domain, including case variants and distinct subdomains.
+- [ ] Unblock in Contact Spam Filter; confirm subsequent legitimate submission succeeds. Repeat block/unblock requests and simulate DB/audit errors.
+- [ ] Verify non-admin, AAL1, cross-origin and malformed mutation requests cannot change rules. Existing messages remain intact.
