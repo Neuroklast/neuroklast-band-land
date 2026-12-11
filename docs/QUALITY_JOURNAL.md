@@ -139,6 +139,51 @@ Chronological and append-only record of source changes. The CI check validates n
 - Docs updated: CHANGELOG.md, QA_CHECKLIST.md, docs/CONTACT_SPAM_PROTECTION.md, docs/agent/security.md, docs/agent/architecture.md, .github/ARCHITECTURE.md and bilingual contact privacy copy.
 - Residual risk: Self-reported sender identity and direct mailbox traffic are outside authentication and scope; local build, CI and production smoke checks pending.
 
+## 2026-12-11 | Document scoped seller contact email mutation
+- Scope: Seller contact email MCP tools and billing settings concurrency contract.
+- Root cause: The implementation did not update all mandatory architecture, QA and security owner documents.
+- Owner: lib/mcp/billing.ts owns the privileged seller-email dispatcher and conditional update.
+- Tests: Six existing focused unit tests are included; previous CI passed. Repeat CI on this head and verify the checklist in an authorized environment.
+- Failure path: Invalid input, stale expected email or missing administrator/MFA context must not change seller settings.
+- Docs updated: Architecture, QA checklist, security guide and this journal.
+- Residual risk: No production email change or live authorization verification has been performed.
+
+## 2026-12-11 | Record compatibility contract for Node types 26
+- Scope: Dependency update Node types 26 in pull request #603 and its existing consumer contract.
+- Root cause: The type declarations cross a major Node version boundary and must remain aligned with the actual deployment runtime.
+- Owner: Repository maintainers own dependency compatibility and lockfile consistency.
+- Tests: Run TypeScript and full CI; verify actual runtime Node version and avoid calling APIs absent from it.
+- Failure path: Failed dependency installation, typecheck or tests block release; do not skip checks.
+- Docs updated: Quality journal documents the upgrade and its acceptance criteria.
+- Residual risk: Passing typecheck with newer declarations alone does not establish runtime compatibility.
+
+## 2026-12-11 | Record compatibility contract for globals 17
+- Scope: Dependency update globals 17 in pull request #618 and its existing consumer contract.
+- Root cause: The updated ESLint globals database changes recognized environment identifiers.
+- Owner: Repository maintainers own dependency compatibility and lockfile consistency.
+- Tests: Run lint and typecheck on the new dependency head and ensure no application runtime dependency is introduced.
+- Failure path: Failed dependency installation, typecheck or tests block release; do not skip checks.
+- Docs updated: Quality journal documents the upgrade and its acceptance criteria.
+- Residual risk: New global names could mask undefined-variable mistakes if the ESLint environment is configured too broadly.
+
+## 2026-12-11 | Record compatibility contract for postgres 4.2
+- Scope: Dependency update postgres 4.2 in pull request #642 and its existing consumer contract.
+- Root cause: The dependency major upgrade affects the explicit schema command's authentication, connection handling and parameter serialization.
+- Owner: Repository maintainers own dependency compatibility and lockfile consistency.
+- Tests: Repeat CI and run the explicit schema check and disposable database contracts against the new client before any production schema operation.
+- Failure path: Failed dependency installation, typecheck or tests block release; do not skip checks.
+- Docs updated: Quality journal documents the upgrade and its acceptance criteria.
+- Residual risk: Real PostgreSQL authentication and connection behavior are not verified by source-only tests.
+
+## 2026-12-11 | Record compatibility contract for React Hook Form resolvers 7
+- Scope: Dependency update React Hook Form resolvers 7 in pull request #651 and its existing consumer contract.
+- Root cause: The major resolver upgrade changes validation integration and includes fixes for Zod 4 overloads and async validation.
+- Owner: Repository maintainers own dependency compatibility and lockfile or workflow consistency.
+- Tests: Existing CI and KoSIT validation passed; repeat CI and verify validation errors on representative forms.
+- Failure path: Failed dependency installation, typecheck or tests block release; do not skip the checks.
+- Docs updated: Quality journal for this upgrade.
+- Residual risk: Browser form interactions and async error mapping require smoke verification.
+
 ## 2026-12-11 | Record compatibility contract for jest-dom 8
 - Scope: Dependency update jest-dom 8 in pull request #652 and its existing consumer contract.
 - Root cause: The matcher package drops support for Vitest below version 5; the application already declares Vitest 5.
