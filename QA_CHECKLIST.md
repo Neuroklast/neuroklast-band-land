@@ -7,7 +7,7 @@
 - [ ] Delete an eligible hidden test product: its audit records must survive with product FK detached; a final `row.products.delete` event must remain.
 - [ ] Verify actor user UUID for admin product/licence/release mutations, including manual order reconcile; automated system writes may have a null actor.
 - [ ] Missing/unavailable `plugin_durable_audit_ready()` must stop privileged writes with a safe 503 before any mutation.
-- [ ] **Deploy order:** apply `supabase/migrations/202611150935_atomic_plugin_audit.sql` to Production explicitly before merging this app change; verify readiness and production journal; never execute migrations at runtime startup.
+- [ ] **Deploy order:** apply `supabase/schema.sql` via `npm run db:schema` to Production explicitly before merging this app change; verify readiness and production journal; never execute migrations at runtime startup.
 
 
 ## Plugin admin API error contracts (2026-11-15)

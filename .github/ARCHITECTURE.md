@@ -217,3 +217,6 @@ All security enforcement remains exclusively server-side in the `api/` directory
 
 **Zero visual change:** All DOM elements, CSS classes, and Framer Motion transitions
 are preserved byte-for-byte relative to the original rendering.
+
+### Atomic plugin audit
+`supabase/schema.sql` is the sole database schema source. AFTER ROW triggers write metadata-only audit evidence in the same transaction. Product deletion retains the target UUID in the audit entry while detaching the foreign key from the deleted product. Apply the schema explicitly before deploying routes requiring audit readiness.

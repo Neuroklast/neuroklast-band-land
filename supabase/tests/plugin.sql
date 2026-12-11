@@ -132,7 +132,7 @@ begin
     raise exception 'TEST FAILED: product deletion destroyed historical audit records';
   end if;
   if not exists (select 1 from public.plugin_admin_audit
-      where action = 'row.products.delete' and target = tmp::text) then
+      where action = 'row.products.delete' and target = tmp::text and product_id is null) then
     raise exception 'TEST FAILED: product deletion was not audited atomically';
   end if;
 

@@ -2498,6 +2498,15 @@ BEGIN
      WHERE n.value IS DISTINCT FROM o.value;
   END IF;
 
+  -- AFTER DELETE cannot reference a removed product. Keep its immutable
+  -- identifier in target while detaching the foreign key. This also covers
+  -- child rows removed by referential cascade.
+  IF TG_OP = 'DELETE' AND product_id_value IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.products WHERE id = product_id_value
+  ) THEN
+    product_id_value := NULL;
+  END IF;
+
   INSERT INTO public.plugin_admin_audit(product_id, actor, action, target, detail)
   VALUES (product_id_value, actor_id,
     'row.' || TG_TABLE_NAME || '.' || lower(TG_OP),
