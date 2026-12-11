@@ -139,6 +139,15 @@ Chronological and append-only record of source changes. The CI check validates n
 - Docs updated: CHANGELOG.md, QA_CHECKLIST.md, docs/CONTACT_SPAM_PROTECTION.md, docs/agent/security.md, docs/agent/architecture.md, .github/ARCHITECTURE.md and bilingual contact privacy copy.
 - Residual risk: Self-reported sender identity and direct mailbox traffic are outside authentication and scope; local build, CI and production smoke checks pending.
 
+## 2026-12-11 | Document scoped seller contact email mutation
+- Scope: Seller contact email MCP tools and billing settings concurrency contract.
+- Root cause: The implementation did not update all mandatory architecture, QA and security owner documents.
+- Owner: lib/mcp/billing.ts owns the privileged seller-email dispatcher and conditional update.
+- Tests: Six existing focused unit tests are included; previous CI passed. Repeat CI on this head and verify the checklist in an authorized environment.
+- Failure path: Invalid input, stale expected email or missing administrator/MFA context must not change seller settings.
+- Docs updated: Architecture, QA checklist, security guide and this journal.
+- Residual risk: No production email change or live authorization verification has been performed.
+
 ## 2026-12-11 | Record compatibility contract for Node types 26
 - Scope: Dependency update Node types 26 in pull request #603 and its existing consumer contract.
 - Root cause: The type declarations cross a major Node version boundary and must remain aligned with the actual deployment runtime.
