@@ -309,3 +309,8 @@ See [commerce setup and launch checks](docs/NEUROKORE_COMMERCE.md). All launch c
 - [x] Automated action test covers a stale revision redirect to the canonical invoice detail and distinguishes unrelated database errors.
 - [ ] Browser test: open a draft in one tab, issue in another, attempt stale save in first tab. The old form must not overwrite the issued invoice and the current state must display the conflict message, without HTTP 500.
 - [ ] Verify stale revisions on an editable draft require deliberate review of the newer values, not automatic conflict resolution.
+
+### Seller contact email MCP
+- [ ] Verify non-admin and non-MFA callers cannot read or change the seller email.
+- [ ] Verify a stale expected email returns conflict without altering the current value; malformed email is rejected.
+- [ ] Verify issued invoice snapshots and other seller settings remain unchanged; new drafts use the new default.

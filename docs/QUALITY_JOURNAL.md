@@ -110,3 +110,12 @@ Chronological and append-only record of source changes. The CI check validates n
 - Failure path: Stale write matches no draft row and must never overwrite a newer revision or issued invoice. Other DB errors must still surface rather than becoming a false conflict.
 - Docs updated: Billing architecture, operations, changelog, QA checklist, development log and this quality journal.
 - Residual risk: No live browser reproduction is completed; the change must pass CI, and original issued invoice `RE-2026-000001` cannot be rebranded by overwriting its stored PDF.
+
+## 2026-12-11 | Document scoped seller contact email mutation
+- Scope: Seller contact email MCP tools and billing settings concurrency contract.
+- Root cause: The implementation did not update all mandatory architecture, QA and security owner documents.
+- Owner: lib/mcp/billing.ts owns the privileged seller-email dispatcher and conditional update.
+- Tests: Six existing focused unit tests are included; previous CI passed. Repeat CI on this head and verify the checklist in an authorized environment.
+- Failure path: Invalid input, stale expected email or missing administrator/MFA context must not change seller settings.
+- Docs updated: Architecture, QA checklist, security guide and this journal.
+- Residual risk: No production email change or live authorization verification has been performed.

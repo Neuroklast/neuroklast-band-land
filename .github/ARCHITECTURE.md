@@ -266,3 +266,6 @@ The new `lib/billing/service.ts` is the canonical owner of customer and invoice 
 **Decision:** Keep the archive private and preserve immutable stored invoices. Only authenticated admin requests may download file bytes from a same-origin route. The billing service resolves the frozen document key and checksum, and the archive adapter re-reads and checks SHA-256. The route streams bytes with no-store and nosniff, never a signed R2 redirect. Native anchors handle file navigation. MCP retains its separately authorized, expiring signed-URL contract.
 
 **Consequences:** No R2 browser CORS configuration is required for invoice downloads. Tests enforce 403 without admin, 400 for unsupported formats, no redirects, correct content-type/disposition and tamper rejection. There is no retroactive change to issued PDF content. PDF/A and archival compliance still require separate verification.
+
+### MCP seller contact email
+The billing MCP dispatcher owns the scoped seller contact email read and conditional update of the singleton billing settings row. The update compares the caller's expected email and writes only seller_email and audit metadata. Issued invoice snapshots and all other seller settings are outside this contract.
