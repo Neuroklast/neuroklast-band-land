@@ -1,5 +1,10 @@
 # Architecture & Code Structure
 
+## Public background and roster ownership
+
+The homepage resolves both saved image and video via the shared R2 helpers before using the existing public compositor; mobile retains a static asset and never loads the desktop background MP4. Membership status classifies already-visible rows and must never replace the public visibility filter. Apply the additive schema before deploying new reads.
+
+
 ## Mandatory architecture quality
 
 **No lazy or dirty fixes, under any circumstances.** A change must repair the owning architectural boundary, not patch the nearest component until the visible symptom disappears. Apply the canonical [engineering standard](../../AGENTS.md#mandatory-engineering-standard-no-quick-fixes).
@@ -146,3 +151,5 @@ Cover source priority is **iTunes > Spotify > Discogs** (`coverSourceScore` 100/
 Billing is its own domain under `lib/billing/`. Generated PDF/FODT documents live in private R2 via the shared `getStorageProvider()` abstraction, never the public media bucket. Persistent state is in `billing_` Postgres tables in the canonical `supabase/schema.sql`. Do not generate invoices at cold start or auto-migrate. Number reservation is database-transactional. Do not duplicate monetary calculations in route components. See `docs/BILLING_ARCHITECTURE.md` for state machine and known format limitations.
 
 Billing invoice payment balances are aggregated in the security-invoker `billing_invoice_balances` view and served only to authenticated administrator endpoints. Every year requires an explicitly confirmed sequence. The CSV ledger export is read-only and excludes tax-filing or DATEV claims. See `docs/BILLING_ARCHITECTURE.md`.
+
+- Contact sender rules use `contact_sender_blocks` with unique kind/value and transactional audit RPC; the public form checks the canonical server-side lookup before any persistence or Resend. Apply the additive schema before application deployment.

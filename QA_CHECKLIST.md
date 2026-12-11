@@ -1,5 +1,17 @@
 # QA checklist
 
+## Admin background video
+
+- [ ] A signed-in admin can encode a tiny local MP4 before storage upload. The Worker has one scoped CSP with WebAssembly compilation, no JS eval and only same-origin scripts.
+- [ ] Public routes and the other FFmpeg assets retain the existing CSP; anonymous Worker requests remain forbidden.
+
+## Background and former members
+
+- [ ] Save a site-wide image in admin. Verify it on the public desktop page (without configured video) and on mobile (no MP4 request).
+- [ ] Verify a configured desktop video still works, and a media failure reveals the saved image.
+- [ ] After applying the additive schema, mark an already-hidden profile Former and verify it stays hidden. Explicitly show a test profile, verify the former list, then hide again; retain photo and biography.
+
+
 ## Plugin admin API error contracts (2026-11-15)
 
 - [ ] Missing sign-in returns 401; missing admin permission or MFA returns 403, with the existing MFA remediation text.
@@ -310,6 +322,12 @@ See [commerce setup and launch checks](docs/NEUROKORE_COMMERCE.md). All launch c
 - [ ] Browser test: open a draft in one tab, issue in another, attempt stale save in first tab. The old form must not overwrite the issued invoice and the current state must display the conflict message, without HTTP 500.
 - [ ] Verify stale revisions on an editable draft require deliberate review of the newer values, not automatic conflict resolution.
 
+## Contact sender blocks
+
+- [ ] Apply additive schema and verify anon/authenticated cannot access rules or invoke mutation RPC.
+- [ ] Block a synthetic sender, submit again, verify no new inbox record or Resend delivery; unrelated address passes. Repeat for domain, including case variants and distinct subdomains.
+- [ ] Unblock in Contact Spam Filter; confirm subsequent legitimate submission succeeds. Repeat block/unblock requests and simulate DB/audit errors.
+- [ ] Verify non-admin, AAL1, cross-origin and malformed mutation requests cannot change rules. Existing messages remain intact.
 
 ## GEO and release discovery (2026-11-30)
 - [ ] Verify public release links in desktop, mobile and complete discography index; direct navigation and canonical URLs work after title edits.

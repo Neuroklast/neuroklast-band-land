@@ -65,3 +65,7 @@ the provider's bot-protection data processing and any required disclosures.
 - Verify the screenshot's promotional examples do not create contact rows or email.
 - Check that disabled JavaScript users have an alternative email address and
   that a Turnstile failure gives an understandable retry path.
+
+## Sender and domain blocks
+
+In Contact Inbox, block a submitted email address or its exact domain. Domain blocks require confirmation and do not include subdomains. Remove rules in Contact Spam Filter. Blocks apply independently of the word filter, before inbox persistence or Resend, and use the existing generic spam rejection. Contact addresses are self-reported, not authenticated. Historical messages are preserved. Apply the additive sender-block section in `supabase/schema.sql` before deploying the application; revert application code first if rollback is necessary. Rules are service-role-only and mutations require admin MFA and transactional audit. Direct mailbox traffic is outside this feature.

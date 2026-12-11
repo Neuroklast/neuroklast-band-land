@@ -13,7 +13,7 @@ export default async function EditMemberPage({ params }: PageProps) {
   const supabase = await createClient()
   const { data: member } = await supabase
     .from('members')
-    .select('id, name, role, bio, photo_storage_path, photo_url, display_order, active')
+    .select('id, name, role, bio, photo_storage_path, photo_url, display_order, active, membership_status')
     .eq('id', id)
     .single()
 

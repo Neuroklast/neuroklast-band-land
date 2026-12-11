@@ -6,6 +6,7 @@ import { createAdminClient } from '@/lib/supabaseAdmin'
 import { cacheRemoteImageToR2 } from '@/app/admin/_actions/cacheRemoteImage'
 import { uploadBufferToR2 } from '@/app/admin/_actions/r2Upload'
 import { MEDIA_BUCKET } from '@/lib/constants'
+import { DEFAULT_MEMBER_STATUS } from '@/lib/member-status'
 import { contentObjectKey, contentHashFromKey } from '@/lib/r2-object-key'
 import {
   downloadGoogleDriveFile,
@@ -190,14 +191,30 @@ export async function importSiteConfigContent(jsonText: string): Promise<ImportC
 
     if (rows.members?.length) {
       try {
-        const { data: existingMembers } = await client.from('members').select('id, name')
-        const reconciled = reconcileImportedMembers(
-          rows.members,
-          (existingMembers ?? []) as Array<{ id: string; name: string | null }>,
-        )
-        summary.members = await upsertTable(client, 'members', reconciled.rows)
+        const { data: existingMembers, error: existingError } = await client.from('members')
+          .select('id, name, membership_status')
+        if (existingError) throw new Error(`members: ${existingError.message}`)
+        const reconciled = reconcileImportedMembers(rows.members, existingMembers ?? [])
+        let saved = 0
+        const newMembers = reconciled.rows.filter(row => !reconciled.matchedIds.has(String(row.id)))
+        for (const chunk of chunkRows(newMembers)) {
+          // A concurrent insert or status change must never turn this into an upsert.
+          const { error } = await client.from('members').insert(chunk)
+          if (error) throw new Error(`members: ${error.message}`)
+          saved += chunk.length
+        }
+        for (const { id, ...patch } of reconciled.rows) {
+          if (!reconciled.matchedIds.has(String(id))) continue
+          // Keep the visibility column untouched and respect a concurrent move to former.
+          const { data: updated, error } = await client.from('members').update(patch)
+            .eq('id', id).eq('membership_status', DEFAULT_MEMBER_STATUS).select('id').maybeSingle()
+          if (error) throw new Error(`members: ${error.message}`)
+          if (updated) saved += 1
+        }
+        summary.members = saved
         if (reconciled.staleIds.length > 0) {
           const { error: deleteError } = await client.from('members').delete().in('id', reconciled.staleIds)
+            .eq('membership_status', DEFAULT_MEMBER_STATUS)
           if (deleteError) throw new Error(deleteError.message)
         }
       } catch (error) {
