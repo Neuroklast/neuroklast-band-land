@@ -192,3 +192,12 @@ Chronological and append-only record of source changes. The CI check validates n
 - Failure path: Failed dependency installation, typecheck or tests block release; do not skip the checks.
 - Docs updated: Quality journal for this upgrade.
 - Residual risk: Future Vitest downgrades would violate the peer dependency contract.
+
+## 2026-12-11 | Record checkout 7 workflow security contract
+- Scope: GitHub Actions checkout 7 dependency update and its pull request security defaults.
+- Root cause: Checkout 7 tightens fork pull request checkout restrictions for privileged events, protecting against untrusted code execution.
+- Owner: Repository maintainers own workflow action compatibility and security defaults.
+- Tests: Repeat CI and documentation gate; verify the checkout ref and PR diff base are correct.
+- Failure path: Failed setup, checkout or validation blocks release; do not bypass the checks.
+- Docs updated: Quality journal and workflow operations guide document this upgrade.
+- Residual risk: Privileged workflows relying on fork PR checkout may intentionally fail under the new safety defaults.
