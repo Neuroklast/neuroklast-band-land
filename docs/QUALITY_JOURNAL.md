@@ -138,3 +138,12 @@ Chronological and append-only record of source changes. The CI check validates n
 - Operations: Apply additive schema first, deploy app second; rollback app first. Historical messages retained.
 - Docs updated: CHANGELOG.md, QA_CHECKLIST.md, docs/CONTACT_SPAM_PROTECTION.md, docs/agent/security.md, docs/agent/architecture.md, .github/ARCHITECTURE.md and bilingual contact privacy copy.
 - Residual risk: Self-reported sender identity and direct mailbox traffic are outside authentication and scope; local build, CI and production smoke checks pending.
+
+## 2026-12-11 | Record compatibility contract for globals 17
+- Scope: Dependency update globals 17 in pull request #618 and its existing consumer contract.
+- Root cause: The updated ESLint globals database changes recognized environment identifiers.
+- Owner: Repository maintainers own dependency compatibility and lockfile consistency.
+- Tests: Run lint and typecheck on the new dependency head and ensure no application runtime dependency is introduced.
+- Failure path: Failed dependency installation, typecheck or tests block release; do not skip checks.
+- Docs updated: Quality journal documents the upgrade and its acceptance criteria.
+- Residual risk: New global names could mask undefined-variable mistakes if the ESLint environment is configured too broadly.
