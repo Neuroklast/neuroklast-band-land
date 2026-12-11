@@ -2,6 +2,29 @@
 
 Entries are in **reverse chronological order** (newest first).
 
+## Session: 2026-12-07 — former members
+
+**Branch:** `feat/former-members`.
+
+The member form reproduced the missing state: it only provides “Visible on site”; the public Bio only loads visible rows and puts all of them in one Line-up. Keep `active` as the existing publication flag and add a separate constrained membership status, defaulting to current without touching visibility or content. Cover the admin create/edit/list and editorial validation, homepage projection and grouped rendering, and legacy import reconciliation. Existing profiles, photos and overlays remain intact; no bulk status or visibility changes. Apply the additive schema before code rollout; reverting the app retains the new DB column and leaves visibility untouched. Test grouping, fail-closed invalid writes and import preservation with local fixtures; no production writes.
+
+**Local evidence:** The initial roster and legacy-import regressions ran red; the repaired editor saves the former status without publishing or touching unedited photos. The isolated PostgreSQL contract checks both public and hidden former profiles and rejects unknown status values. No production records were edited.
+
+---
+
+## Session: 2026-11-16 — contact form inbox review and URL-only bot screening
+
+**Agent:** ChatGPT
+**Branch:** `fix/contact-url-echo-spam-20261116`
+
+**Evidence:** Seven historical support inbox entries (2026-10-28–2026-11-15); six obvious promotional pitches covered by current blacklist/lead heuristics, and one open URL-only submission whose subject and body exactly repeated a colon-wrapped homepage URL. Current spam blacklist and existing defensive layers were verified directly. Historical submissions alone do not indicate how the current rules would behave.
+
+**Change:** Added a general, side-effect-free URL-only echo predicate to the canonical contact spam module and integrated it in the shared server action after validation/rate limiting and before DB config, persistence and outgoing mail. Preserved conservative marketing rules, admin-configurable blacklist, MFA, Turnstile, and legitimate-link enquiries. Added unit and server-action regression tests. No historic contact records were deleted or changed.
+
+**Validation status:** Code review and tests in CI required. Local checkout unavailable in this environment; production manual controlled form test remains required after deployment. See `docs/CONTACT_SPAM_PROTECTION.md`.
+
+---
+
 ## Session: 2026-11-15 — repository architecture debt audit and no-quick-fixes policy
 
 **Agent:** ChatGPT  
@@ -282,3 +305,38 @@ Motion kit (`lib/latch-physics.ts`, `LatchRail`, `PhaseCrossfade`, `HudReadout`)
 ---
 
 *Add new sessions above this line.*
+
+
+## Session: 2026-11-17 — Billing module and MCP finance control
+
+**Agent:** ChatGPT
+**Branch:** `feature/billing-invoices-mcp`
+
+**Work:** Reviewed current Next.js admin/MFA model, canonical Supabase schema, R2 storage adapter, Stripe Managed Payments documentation and OAuth MCP handler. Implemented direct-invoice customer records, draft editor, integer-cent calculations, annual invoice number reservation with row locking, private PDF/FODT archival, issued-state locking, payment ledger and MCP finance human review. Excluded Stripe-MoR invoice duplication.
+
+**Verification:** Unit tests added. Repository CI and local runtime/DB/R2 integration remain to be verified; no live records or DB changes performed. Standardized German E-Rechnung XML/PDF-A and official retention verification are not implemented. See `docs/BILLING_ARCHITECTURE.md`, `docs/BILLING_MCP.md`, `docs/BILLING_TAX_COMPLIANCE.md`.
+
+## Session continuation: 2026-11-17 — billing archive and ledger hardening
+
+Extended archive to an actual zipped ODT using fflate, added conditional create-only R2 writes and full SHA-256 read-back verification, required explicit annual sequence confirmation, added paid/partial/overdue overview, searchable customers and invoice number/year/status filters, read-only CSV export, and a disposable PostgreSQL financial contract. Current branch remains draft until independent CI and production readiness checks pass. See `docs/BILLING_OPERATIONS.md`.
+
+## Session continuation: 2026-11-17 — optional XRechnung implementation
+
+Extended billing domain and schema with buyer references, seller contact fields and an optional XML profile. Implemented locally schema-validated UBL XML via `@e-invoice-eu/core`, preflight before allocating invoice numbers, encrypted/private archive handling with XML hash and authenticated admin/MCP access. Added KoSIT validator v1.6.3 + config v2026-08-31 workflow for independent XSD/Schematron checks. Earlier prototype `@stampbench/core` was removed after npm audit flagged its vulnerable transitive Zod 3 dependency. The new package resolved at 3.4.3 and security audit passed on inspected commits. Official validation, PDF/A/ZUGFeRD and production legal review remain open until independently verified.
+
+
+## 2026-11-17 — R2 and Supabase setup for billing
+Provisioned the private EU `neuroklast-billing-private` bucket and verified S3 read/write/delete via the existing project credentials. Added the production Vercel environment selector without altering public media storage. Applied two billing-only changes through the Supabase migration API while keeping `supabase/schema.sql` as the repository's sole idempotent schema source, without tracked migration files. Applied service-only privilege hardening to the connected database, verified tables/RLS and SQL privileges. Confirmed XRechnung issuance is explicitly disabled in production. PR #645 remains draft and undeployed. See `docs/BILLING_OPERATIONS.md`.
+
+
+## 2026-11-17 — Invoice PDF branding before first legal issue
+
+User requested the existing red NK logo and professional A4 layout on the 120.00 EUR Paradox Party invoice before final issuance. New deterministic `lib/billing/pdf.ts` draws the canonical NK vector as PDF paths and paginates line items; `lib/billing/documents.ts` retains the synchronous existing API. PDF is generated only from the immutable invoice snapshot, with no remote assets. Added PDF branding and pagination unit tests. The existing draft stays unchanged until the renderer passes CI and a production deployment is verified.
+
+## 2026-11-17 — Billing download and canonical logo follow-up
+
+Corrected the authenticated billing document download flow so that the browser receives binary PDF/ODT/FODT/XML from `neuroklast.net` instead of following a 302 to R2 S3 and failing CORS. Replaced Next.js `Link` navigation with document anchors. Shared R2 archive reader validates frozen SHA-256 and canonical key. The invoice PDF now embeds `public/brand/nk-logo-red-bold.png`, not the synthetic NK symbol. Added route/archive and logo tests. Existing issued documents are immutable and not overwritten. Actual rendered PDF, CI and production smoke verification are still required.
+
+## 2026-11-17 — Stale billing draft revision recovery
+
+Read-only production verification found `RE-2026-000001` issued at 17:15:33 UTC, followed by an attempted old-form update at 17:15:36 UTC. The guarded update correctly matched no rows, but the error became an opaque 500. Converted the expected race into a typed domain conflict, redirected to the canonical invoice and displayed a clear warning. Added action regression tests. No invoice rows or archive objects were changed.

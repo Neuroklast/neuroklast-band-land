@@ -9,6 +9,7 @@
  * pure mapping stays testable (no server-action imports).
  */
 
+import type { MemberStatus } from '@/lib/member-status'
 import { createHash } from 'node:crypto'
 import { asRecord, asString, isPlainObject } from './site-config-content-parser'
 export { parseSiteConfigContentPayload } from './site-config-content-parser'
@@ -466,18 +467,28 @@ export function buildImportRows(
   return { rows, mediaUrls: collectMediaUrls(data), summary }
 }
 
-/** Reuse existing member rows by name so re-imports do not duplicate. */
+/** Legacy exports cannot authorize rewriting former profiles or republishing a hidden profile. */
 export function reconcileImportedMembers(
   incoming: SiteConfigContentRow[],
-  existing: Array<{ id: string; name: string | null }>,
-): { rows: SiteConfigContentRow[]; staleIds: string[] } {
+  existing: Array<{ id: string; name: string | null; membership_status?: MemberStatus }>,
+): { rows: SiteConfigContentRow[]; matchedIds: Set<string>; staleIds: string[] } {
+  const matchedIds = new Set<string>()
+  const nameKey = (name: unknown) => String(name ?? '').trim().toLowerCase()
   const unused = [...existing]
-  const rows = incoming.map((row) => {
-    const name = String(row.name ?? '').trim().toLowerCase()
-    const idx = unused.findIndex((entry) => String(entry.name ?? '').trim().toLowerCase() === name)
-    if (idx < 0) return row
+  const rows = incoming.flatMap((row) => {
+    const name = nameKey(row.name)
+    const former = existing.some(entry =>
+      entry.membership_status === 'former' && (entry.id === row.id || nameKey(entry.name) === name),
+    )
+    if (former) return []
+    const exact = unused.findIndex(entry => entry.id === row.id)
+    const idx = exact >= 0 ? exact : unused.findIndex(entry => nameKey(entry.name) === name)
+    if (idx < 0) return [row]
     const match = unused.splice(idx, 1)[0]
-    return { ...row, id: match.id }
+    const patch: SiteConfigContentRow = { ...row, id: match.id }
+    delete patch.active
+    matchedIds.add(match.id)
+    return [patch]
   })
-  return { rows, staleIds: unused.map((entry) => entry.id) }
+  return { rows, matchedIds, staleIds: unused.filter(entry => entry.membership_status !== 'former').map(entry => entry.id) }
 }

@@ -8,7 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-- Make product, licence, release, artifact, order, device and contact-case changes produce metadata-only audit rows atomically inside PostgreSQL transactions. Preserve history across product deletion. Remove 16 unchecked best-effort route-level audit inserts and fail closed when the audit schema is unavailable; carry the verified admin actor into database writes. Schema migration must be applied before this release.
+- Add independent exact sender and domain blocks to Contact Inbox, with removal in Contact Spam Filter and server-side enforcement before storage or delivery.
+
+- Fix admin background-video optimization by permitting WebAssembly only inside the protected FFmpeg worker. The public website policy is unchanged.
+
+- Restore the saved site background image on the homepage, including compact screens and unavailable video.
+- Add former member profiles, independent of website visibility and preserved across legacy imports.
+- Bump vulnerable npm dependencies without disabling the audit gate.
+
+- Reject contact-form submissions containing only the same standalone URL in subject and body, including automated colon-wrapped echoes. Do not persist them or send them through Resend; preserve ordinary enquiries with links. Add regression tests and document the seven-message inbox review.
+
+- Enforce living architecture documentation through a new pull-request CI gate, quality baseline and evidence journal.
 
 - Correct the legacy Activity Log contract: browser-only history is labeled as personal, optional and not a verified administrative/security audit trail. No persisted audit assurances are inferred from localStorage.
 
@@ -307,3 +317,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Unused import warnings in the refactored hook (`toggleSection`, `reorderSections`,
   `SOCIAL_LINKS_INITIAL` were imported but not needed in the hook file; they are now
   imported only in the step components that use them).
+
+
+## Unreleased | 2026-11-17
+- Add an MFA-protected direct-seller invoicing domain in the admin area with customer records, draft invoices, transactionally allocated annual invoice numbers, payment ledger and locked issued snapshots.
+- Add basic PDF 1.4, editable ODT and Flat OpenDocument Text exports in a separate private R2 billing bucket; these are *not* E-Rechnung/PDF-A outputs.
+- Extend existing OAuth/MCP with customer and draft tools plus independently approved issuance/payment requests. Keep Stripe Managed Payments customer invoicing separate.
+- Add tax/format scope documentation, tests and explicit production release gates. This feature is not yet verified in production.
+
+- Harden invoice numbering by requiring per-year administrative confirmation of existing number ranges, add filtered ledgers and reconciliation CSV, and add disposable PostgreSQL financial contract tests in CI.
+
+- Prevent duplicate manual payment records from repeated browser submissions by using transactional payment idempotency keys and regression coverage.
+
+- Introduce experimental XRechnung 3.0 UBL XML, buyer reference and seller contacts, admin/MCP preflight, immutable XML archiving and pinned official KoSIT CI checks. The independent-validator and tax approval gate remains mandatory.
+
+
+- Provision a dedicated EU R2 bucket for invoice archives and apply two billing-specific database changes remotely with explicit default-role permission revocation, keeping the repository's canonical-only `supabase/schema.sql` discipline. The feature remains a draft until the production release gates pass.
+
+
+- Brand new customer-facing billing PDFs with the canonical NK vector logo, legible A4 invoice layout, paginated position table and payment summary while retaining deterministic offline generation.
+
+- Fix authenticated PDF/ODT/FODT/XRechnung downloads by serving checksum-verified private R2 archive bytes through the same-origin admin API rather than redirecting browsers to presigned S3 URLs. Use native links instead of Next.js RSC navigation for documents.
+- Replace the temporary NK PDF monogram with the full approved red NK bold logo from the bundled brand asset for newly issued PDFs. Already issued archive objects remain unchanged.
+
+- Return stale invoice-editor submissions to the current invoice with an explicit conflict explanation rather than surfacing optimistic-concurrency rejections as HTTP 500. Preserve immutable issued invoices and do not auto-retry conflicting changes.
+
+- Make product, licence, release, artifact, order, device and contact-case changes produce metadata-only audit rows atomically inside PostgreSQL transactions. Preserve history across product deletion. Remove 16 unchecked best-effort route-level audit inserts and fail closed when the audit schema is unavailable; carry the verified admin actor into database writes. Schema migration must be applied before this release.

@@ -1,13 +1,15 @@
 # QA checklist
 
-## Durable plugin audit (2026-11-15)
+## Admin background video
 
-- [ ] Run the disposable PostgreSQL plugin commerce contract after applying canonical `supabase/schema.sql`; confirm eight audit triggers are present and enabled, including contact-case status changes.
-- [ ] Inject an audit insert failure and verify the parent product insert fully rolls back. Verify audit `detail` never contains key ciphertext, hashes, email or contact message.
-- [ ] Delete an eligible hidden test product: its audit records must survive with product FK detached; a final `row.products.delete` event must remain.
-- [ ] Verify actor user UUID for admin product/licence/release mutations, including manual order reconcile; automated system writes may have a null actor.
-- [ ] Missing/unavailable `plugin_durable_audit_ready()` must stop privileged writes with a safe 503 before any mutation.
-- [ ] **Deploy order:** apply `supabase/schema.sql` via `npm run db:schema` to Production explicitly before merging this app change; verify readiness and production journal; never execute migrations at runtime startup.
+- [ ] A signed-in admin can encode a tiny local MP4 before storage upload. The Worker has one scoped CSP with WebAssembly compilation, no JS eval and only same-origin scripts.
+- [ ] Public routes and the other FFmpeg assets retain the existing CSP; anonymous Worker requests remain forbidden.
+
+## Background and former members
+
+- [ ] Save a site-wide image in admin. Verify it on the public desktop page (without configured video) and on mobile (no MP4 request).
+- [ ] Verify a configured desktop video still works, and a media failure reveals the saved image.
+- [ ] After applying the additive schema, mark an already-hidden profile Former and verify it stays hidden. Explicitly show a test profile, verify the former list, then hide again; retain photo and biography.
 
 
 ## Plugin admin API error contracts (2026-11-15)
@@ -58,6 +60,13 @@
 - [ ] Confirm AAL2 sessions load directly, refreshed auth cookies and cache-control headers survive redirect, and non-admin sessions remain denied.
 - [ ] Check `/admin/mfa`, `/admin/security`, unrelated admin routes, all API/form POST endpoints and `/admin/soundpacks/new` avoid accidental MFA navigation loops. Server guards and MFA enforcement must remain active.
 - [ ] Verify on mobile and desktop after production deployment. Non-build CI plus local Next.js build and authenticated browser MFA test are required for end-to-end sign-off.
+## Contact form URL-only bot suppression (2026-11-16)
+
+- [ ] Same standalone HTTP(S) URL in subject and body, including `:https://neuroklast.net/:`, is silently rejected without storage or outgoing Resend email.
+- [ ] URL-containing booking, artist, press and licensing enquiries are accepted; different URL subjects/bodies are not accidentally discarded.
+- [ ] Previous blacklist rules, sales-pitch heuristic, Turnstile and 5/15-minute rate limiting retain their behavior.
+- [ ] Confirm a fresh production test submission (without creating false business records) after deployment, and review delivery/inbox side effects. Historical spam entries are not retroactively deleted.
+
 ## Contact spam blacklist (2026-11-05)
 
 - [ ] Set whole-word and multiword rules under /admin/contact-spam; save, reload and verify persistence across deployments. Test with enabled and disabled filtering.
@@ -256,3 +265,75 @@ See [commerce setup and launch checks](docs/NEUROKORE_COMMERCE.md). All launch c
 - [ ] R2 file hashes and displayed versions match GitHub; public/admin views refresh.
 - [ ] Interrupted transfer can retry without duplicate versions or replacing published assets.
 - [ ] Missing/wrong sync credentials deny import; withdrawn releases stay withdrawn.
+
+## Living documentation review
+
+- [ ] A source-only PR without quality journal or owning docs is rejected.
+- [ ] A malformed journal entry fails CI; a docs-only PR needs no fake release note.
+- [ ] Documentation claims, failed reads and test evidence match the implementation.
+
+
+## Billing feature acceptance (2026-11-17, UNVERIFIED)
+
+- [ ] Verify seller legal name, address, tax identifier, tax status and previous invoice numbers before first issuance.
+- [ ] Set `R2_BUCKET_BILLING` to a private bucket and confirm anonymous access is denied.
+- [x] Apply billing changes using the canonical `supabase/schema.sql` as repository source; verify RLS, server role permissions, blocked direct client access and immutable-issue SQL contracts on the connected database.
+- [ ] PR lint, typecheck, unit tests and living-doc checks pass.
+- [ ] Open billing dashboard, customer editor, draft editor, settings and review under MFA.
+- [ ] Test concurrent issuance, retry after R2 failure and identical-number idempotency.
+- [ ] Verify R2 Bucket Lock retention rules and checksum verification, including repeat writes and tampered objects.
+- [ ] Test duplicate MCP approval and concurrent payment attempts without double credit.
+- [ ] Check PDF rendering in a real PDF reader and ODT/FODT with LibreOffice.
+- [ ] Add EN16931 XML, XRechnung/ZUGFeRD + PDF/A validation before E-Rechnung claims.
+- [ ] Obtain legal/tax review and validate GoBD archive, retention and backup/restore.
+
+- [x] Add disposable PostgreSQL tests for annual number confirmation, issuance idempotency, immutable issued data and MCP payment review. **CI outcome must be independently verified.**
+- [x] Add filtered, paginated invoice/customer administration and a read-only year-scoped CSV overview. **Browser E2E remains outstanding.**
+
+- [x] Add one-use idempotency UUID for manual admin payment form, backed by SQL uniqueness and replay checks. **Actual browser double-submit still requires E2E verification.**
+
+- [ ] Official KoSIT 1.6.3 validator accepts actual generated XRechnung UBL for reviewed domestic VAT invoices.
+- [ ] Verify XML tax groups, buyer reference, seller contacts and invoice number against an independent EN16931 reference.
+- [ ] Check optional XML profile fails closed for unverified/§19 tax modes, unsupported cross-border customers, and missing electronic addresses.
+- [ ] Verify immutable XRechnung XML SHA-256 and R2 archive retry behavior.
+
+
+## 2026-11-17 — Branded invoice PDF QA
+- [x] PDF renderer embeds the approved red NK bold logo as an image XObject, A4 media box, table headings, seller/buyer information, totals and § 19 UStG statement for Kleinunternehmer (source-level validation; viewer rendering is still outstanding).
+- [x] Shared `renderPdf` contract returns `Promise<Buffer>` and reads only a locally bundled brand asset without network requests at issue time.
+- [ ] Inspect 120 EUR Paradox Party PDF visually, verify printed text, right alignment and all tax/payment details.
+- [ ] Complete CI unit tests, typecheck, lint, audit and archive contract tests for the branch.
+- [ ] Verify production deployment and archived R2 document SHA before issuing invoice `26354dad-1098-4d08-97c7-fbb52e46d63a`.
+- [ ] Confirm invoice state `issued`, assigned number and secure PDF availability; never regenerate an issued archive in place.
+
+## Invoice document download regression tests (2026-11-17)
+
+- [x] Automated route contract covers PDF inline, ODT/FODT/XRechnung attachments, missing/unsupported formats, denied admin access, no R2 redirect, no-store/nosniff and archive read failure.
+- [x] Archive unit test checks original R2 bytes against immutable SHA-256 and rejects tampering.
+- [x] PDF unit tests check image XObject, real wordmark draw command, invoice numbers, total fields and repeat logo on multipage invoices. Source-level verification only.
+- [ ] Verify actual PDF in a renderer: full logo present and uncut, no black background, clear text and no collisions.
+- [ ] Verify download behavior in production with authenticated admin session; ensure browser network panel contains no R2 redirect or CORS failure.
+- [ ] Verify expired login and unauthorized session cannot access the bytes.
+- [ ] Confirm old `RE-2026-000001.pdf` remains unchanged and record a separate copy/correction process if branding must be updated.
+
+## Stale invoice editor conflict recovery (2026-11-17)
+
+- [x] Automated action test covers a stale revision redirect to the canonical invoice detail and distinguishes unrelated database errors.
+- [ ] Browser test: open a draft in one tab, issue in another, attempt stale save in first tab. The old form must not overwrite the issued invoice and the current state must display the conflict message, without HTTP 500.
+- [ ] Verify stale revisions on an editable draft require deliberate review of the newer values, not automatic conflict resolution.
+
+## Contact sender blocks
+
+- [ ] Apply additive schema and verify anon/authenticated cannot access rules or invoke mutation RPC.
+- [ ] Block a synthetic sender, submit again, verify no new inbox record or Resend delivery; unrelated address passes. Repeat for domain, including case variants and distinct subdomains.
+- [ ] Unblock in Contact Spam Filter; confirm subsequent legitimate submission succeeds. Repeat block/unblock requests and simulate DB/audit errors.
+- [ ] Verify non-admin, AAL1, cross-origin and malformed mutation requests cannot change rules. Existing messages remain intact.
+
+## Durable plugin audit (2026-11-15)
+
+- [ ] Run the disposable PostgreSQL plugin commerce contract after applying canonical `supabase/schema.sql`; confirm eight audit triggers are present and enabled, including contact-case status changes.
+- [ ] Inject an audit insert failure and verify the parent product insert fully rolls back. Verify audit `detail` never contains key ciphertext, hashes, email or contact message.
+- [ ] Delete an eligible hidden test product: its audit records must survive with product FK detached; a final `row.products.delete` event must remain.
+- [ ] Verify actor user UUID for admin product/licence/release mutations, including manual order reconcile; automated system writes may have a null actor.
+- [ ] Missing/unavailable `plugin_durable_audit_ready()` must stop privileged writes with a safe 503 before any mutation.
+- [ ] **Deploy order:** apply `supabase/schema.sql` via `npm run db:schema` to Production explicitly before merging this app change; verify readiness and production journal; never execute migrations at runtime startup.

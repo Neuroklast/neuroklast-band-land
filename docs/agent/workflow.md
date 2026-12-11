@@ -1,5 +1,7 @@
 # Agent Workflow
 
+Background-video changes: copy the private assets with `node scripts/copy-ffmpeg-core.mjs`, then run `NODE_ENV=production node scripts/qa-background-video-worker.mjs /path/to/synthetic.mp4` with a tiny synthetic file and local Chromium. This fixture uses the real browser encoder and headers, but does not touch R2 or the live admin account. Confirm the production public policy and anonymous denial of the protected Worker after deploy.
+
 Rules for AI agent runs on this project. Session start + mandatory CI live in root [`AGENTS.md`](../../AGENTS.md). Never open a PR with failing checks; no `as any` / `@ts-ignore` / bare `eslint-disable` to silence errors.
 
 ---
@@ -126,3 +128,11 @@ When the user reports screenshot bugs:
 ```
 code complete → non-build CI + available local checks → docs update → merge + Vercel Production confirm → report any unverified local checks
 ```
+
+## Enforced living documentation
+
+Run `npm run test:living-docs` and `npm run check:living-docs` locally. The standalone PR status **Living docs gate** compares changed source paths to `docs/living-docs.json` and checks a newly added seven-field evidence entry. It runs no Next.js build or migration. Human reviewers must verify documentation accuracy. Require this named check in GitHub branch protection for unbypassable enforcement.
+
+## Finance change verification (2026-11-17)
+
+For any changes under `lib/billing/`, `lib/mcp/billing.ts`, `app/admin/(protected)/billing/` or billing SQL, run the full PR CI and the disposable PostgreSQL billing contract. The existing plugin commerce workflow now includes `supabase/tests/billing.sql`. It verifies sequence confirmation, idempotent number allocation, immutable issued documents, no payment overbooking and MCP payment approval protection. Real R2, LibreOffice, tax and backup verification remain separate release gates. Never run invoice migrations in a Vercel build. See `docs/BILLING_OPERATIONS.md`.

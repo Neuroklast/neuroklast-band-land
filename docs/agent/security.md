@@ -1,9 +1,16 @@
 # Security & GDPR
 
+## Admin video worker
+
+The exact authenticated FFmpeg Worker response owns a narrow policy that permits same-origin scripts and WebAssembly compilation without JavaScript eval, inline JS or nested workers. The other assets and public routes keep the standard policy. Authorization and private no-store asset delivery still apply, and FFmpeg binaries remain outside the public directory.
+
+
+## Former member visibility
+
+Former is a membership state, not publication permission. Keep the existing anonymous RLS and homepage visibility filter. A legacy importer must not update or delete a former profile or implicitly publish an existing profile. Membership changes via MCP retain existing editorial approval and MFA.
+
+
 ## Security and audit completeness: never use dirty fixes
-
-**Plugin transactional audit contract (2026-11-15):** `public.plugin_durable_audit_row()` is an AFTER ROW database trigger on core product, licence, release, order, device and contact-case tables. Audit insert failure aborts the original write. It logs only changed **field names**, table, operation, row IDs and verified actor, never record values or keys. Privileged handlers call `assertDurablePluginAudit()` before mutation and provide the verified actor via `db(actorId)`. The migration is explicit and prerequisite to the corresponding application deployment, not a server-start operation. Keep audit history across product deletion. See `supabase/schema.sql` via `npm run db:schema` and `supabase/tests/plugin.sql`.
-
 
 The [mandatory root-cause engineering standard](../../AGENTS.md#mandatory-engineering-standard-no-quick-fixes) applies especially to auth, MFA, financial transactions, licences, customer data and auditing. **No silent security or audit failures, fake success responses, disabled guards, local-only security evidence or ad hoc bypasses.** Check returned Supabase `error` objects, not just thrown exceptions. Design atomic, audited mutations or a durable, monitored outbox when events cannot be committed together.
 
@@ -99,3 +106,12 @@ User/admin-supplied URLs are constrained to `http`/`https`:
 ## Config
 
 `env.mjs` validates server env vars and fails fast in production.
+
+
+## Finance and invoice safeguards (2026-11-17)
+
+The `/admin/billing/**` subtree requires `admin()` and the centralized MFA page guard. Billing data tables have RLS with no anon/authenticated read/write policies. Only server-side service-role code receives financial records. MCP is restricted to the existing OAuth allowlist, MFA grant and administrator identity. MCP may create/update drafts and customers but can only queue issuance/payment requests for separately authenticated human review. Private invoice files must use a dedicated R2 bucket without a public host. Document URLs are signed for 90 seconds. Never reveal these URLs through public endpoints or public caching. Database functions should be callable by service_role only.
+
+- Sender blocks: service-role-only `contact_sender_blocks`, exact normalized email/domain, independent of word filter. Same-origin, rate-limited MFA admin mutations through transactional `set_contact_sender_block`; audit failure rolls back the mutation. Contact delivery fails closed if block lookup fails.
+
+**Plugin transactional audit contract (2026-11-15):** `public.plugin_durable_audit_row()` is an AFTER ROW database trigger on core product, licence, release, order, device and contact-case tables. Audit insert failure aborts the original write. It logs only changed **field names**, table, operation, row IDs and verified actor, never record values or keys. Privileged handlers call `assertDurablePluginAudit()` before mutation and provide the verified actor via `db(actorId)`. The migration is explicit and prerequisite to the corresponding application deployment, not a server-start operation. Keep audit history across product deletion. See `supabase/schema.sql` via `npm run db:schema` and `supabase/tests/plugin.sql`.
