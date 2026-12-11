@@ -165,3 +165,12 @@ Chronological and append-only record of source changes. The CI check validates n
 - Failure path: Failed dependency installation, typecheck or tests block release; do not skip checks.
 - Docs updated: Quality journal documents the upgrade and its acceptance criteria.
 - Residual risk: New global names could mask undefined-variable mistakes if the ESLint environment is configured too broadly.
+
+## 2026-12-11 | Record compatibility contract for postgres 4.2
+- Scope: Dependency update postgres 4.2 in pull request #642 and its existing consumer contract.
+- Root cause: The dependency major upgrade affects the explicit schema command's authentication, connection handling and parameter serialization.
+- Owner: Repository maintainers own dependency compatibility and lockfile consistency.
+- Tests: Repeat CI and run the explicit schema check and disposable database contracts against the new client before any production schema operation.
+- Failure path: Failed dependency installation, typecheck or tests block release; do not skip checks.
+- Docs updated: Quality journal documents the upgrade and its acceptance criteria.
+- Residual risk: Real PostgreSQL authentication and connection behavior are not verified by source-only tests.
