@@ -111,12 +111,13 @@ export async function GET(request: Request, context: RouteContext) {
     const candidates = parsed.data.package ? artifacts.filter(item => item.package_type === parsed.data.package) : artifacts
     const chosen = pickArtifact(candidates, parsed.data.platform as Platform)
     if ((product.slug === 'neurokore' || product.slug === 'neurometer' || product.slug === 'neurosub') && parsed.data.platform === 'windows-x64') {
-      const official = product.slug === 'neurokore'
-        ? await loadNeurokoreGitHubReleases() : await loadPluginGitHubReleases(product.slug)
+      const officialSlug = product.slug
+      const official = officialSlug === 'neurokore'
+        ? await loadNeurokoreGitHubReleases() : await loadPluginGitHubReleases(officialSlug)
       const github = official.find(item => item.channel === channel
-        && pluginGithubArtifactUrl(product.slug, item, parsed.data.platform, parsed.data.package))
+        && pluginGithubArtifactUrl(officialSlug, item, parsed.data.platform, parsed.data.package))
       if (github && (!chosen || !release || comparePublicReleaseVersions(github, release) > 0)) {
-        const url = pluginGithubArtifactUrl(product.slug, github, parsed.data.platform, parsed.data.package)
+        const url = pluginGithubArtifactUrl(officialSlug, github, parsed.data.platform, parsed.data.package)
         if (url) return downloadRedirect(url)
       }
     }
