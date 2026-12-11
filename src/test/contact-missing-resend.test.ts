@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('@/lib/contact-sender-blocklist-server', () => ({ isContactSenderBlocked: vi.fn(async () => false) }))
+
 vi.mock('@/lib/server-rate-limit', () => ({
   checkContactRateLimit: vi.fn(async () => true),
 }))

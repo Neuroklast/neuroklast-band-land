@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { CaretDown, CaretUp } from '@phosphor-icons/react'
 import { useLocale } from '@/contexts/LocaleContext'
 import { useOverlay } from '@/contexts/OverlayContext'
+import { DEFAULT_MEMBER_STATUS, type MemberStatus } from '@/lib/member-status'
 import { asDisplayString } from '@/lib/safe-string'
 import { resolveSectionHeading } from '@/lib/section-display'
 import { SectionWrapper, SectionHeading, SectionIntro } from './SectionWrapper'
@@ -14,6 +15,7 @@ export interface PublicMember {
   role: string | null
   bio: string | null
   photoUrl: string | null
+  membershipStatus?: MemberStatus
 }
 
 interface BioSectionProps {
@@ -48,6 +50,10 @@ export function BioSection({
   const { openOverlay } = useOverlay()
   const title = resolveSectionHeading(heading, 'bio', t)
   const [expanded, setExpanded] = useState(false)
+  const memberGroups = [
+    { title: 'bio.members', status: DEFAULT_MEMBER_STATUS },
+    { title: 'bio.formerMembers', status: 'former' },
+  ] as const
   // Never call .trim() on non-strings — that threw and tripped SectionErrorBoundary
   const safeContent = asDisplayString(content)
   const hasContent = safeContent.trim().length > 0
@@ -141,52 +147,56 @@ export function BioSection({
         </div>
       ) : null}
 
-      {members.length > 0 ? (
-        <div className="mt-12">
-          <h3 className="mb-6 font-mono text-sm uppercase tracking-[0.3em] text-primary">
-            {t('bio.members')}
-          </h3>
-          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-            {members.map((member) => (
-              <li key={member.id}>
-                <button
-                  type="button"
-                  className="cyber-border group w-full cursor-pointer bg-card/40 p-3 text-left"
-                  onClick={() =>
-                    openOverlay({
-                      type: 'member',
-                      data: {
-                        id: member.id,
-                        name: member.name,
-                        role: member.role ?? '',
-                        bio: member.bio ?? '',
-                        image: member.photoUrl ?? undefined,
-                      },
-                    })
-                  }
-                  aria-label={`Open ${member.name}`}
-                >
-                  {member.photoUrl ? (
-                    <img
-                      src={member.photoUrl}
-                       alt={member.name}
-                      className="mb-3 aspect-square w-full object-cover"
-                    />
-                  ) : (
-                    <div className="mb-3 aspect-square w-full bg-secondary" />
-                  )}
-                  <p className="font-mono text-sm uppercase tracking-wider text-foreground">{member.name}</p>
-                  {member.role ? (
-                    <p className="mt-1 font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
-                      {member.role}
-                    </p>
-                  ) : null}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      {memberGroups.map(({ title, status }) => {
+        const group = members.filter(member => (member.membershipStatus ?? DEFAULT_MEMBER_STATUS) === status)
+        if (group.length === 0) return null
+        return (
+          <div key={status} className="mt-12">
+            <h3 className="mb-6 font-mono text-sm uppercase tracking-[0.3em] text-primary">
+              {t(title)}
+            </h3>
+            <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+              {group.map((member) => (
+                <li key={member.id}>
+                  <button
+                    type="button"
+                    className="cyber-border group w-full cursor-pointer bg-card/40 p-3 text-left"
+                    onClick={() =>
+                      openOverlay({
+                        type: 'member',
+                        data: {
+                          id: member.id,
+                          name: member.name,
+                          role: member.role ?? '',
+                          bio: member.bio ?? '',
+                          image: member.photoUrl ?? undefined,
+                        },
+                      })
+                    }
+                    aria-label={`Open ${member.name}`}
+                  >
+                    {member.photoUrl ? (
+                      <img
+                        src={member.photoUrl}
+                         alt={member.name}
+                        className="mb-3 aspect-square w-full object-cover"
+                      />
+                    ) : (
+                      <div className="mb-3 aspect-square w-full bg-secondary" />
+                    )}
+                    <p className="font-mono text-sm uppercase tracking-wider text-foreground">{member.name}</p>
+                    {member.role ? (
+                      <p className="mt-1 font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
+                        {member.role}
+                      </p>
+                    ) : null}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      })}
     </SectionWrapper>
   )
 }

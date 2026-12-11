@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Add independent exact sender and domain blocks to Contact Inbox, with removal in Contact Spam Filter and server-side enforcement before storage or delivery.
+
+- Fix admin background-video optimization by permitting WebAssembly only inside the protected FFmpeg worker. The public website policy is unchanged.
+
+- Restore the saved site background image on the homepage, including compact screens and unavailable video.
+- Add former member profiles, independent of website visibility and preserved across legacy imports.
+- Bump vulnerable npm dependencies without disabling the audit gate.
+
 - Reject contact-form submissions containing only the same standalone URL in subject and body, including automated colon-wrapped echoes. Do not persist them or send them through Resend; preserve ordinary enquiries with links. Add regression tests and document the seven-message inbox review.
 
 - Enforce living architecture documentation through a new pull-request CI gate, quality baseline and evidence journal.
