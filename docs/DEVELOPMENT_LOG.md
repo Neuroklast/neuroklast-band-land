@@ -2,6 +2,16 @@
 
 Entries are in **reverse chronological order** (newest first).
 
+## Session: 2026-12-07 — former members
+
+**Branch:** `feat/former-members`.
+
+The member form reproduced the missing state: it only provides “Visible on site”; the public Bio only loads visible rows and puts all of them in one Line-up. Keep `active` as the existing publication flag and add a separate constrained membership status, defaulting to current without touching visibility or content. Cover the admin create/edit/list and editorial validation, homepage projection and grouped rendering, and legacy import reconciliation. Existing profiles, photos and overlays remain intact; no bulk status or visibility changes. Apply the additive schema before code rollout; reverting the app retains the new DB column and leaves visibility untouched. Test grouping, fail-closed invalid writes and import preservation with local fixtures; no production writes.
+
+**Local evidence:** The initial roster and legacy-import regressions ran red; the repaired editor saves the former status without publishing or touching unedited photos. The isolated PostgreSQL contract checks both public and hidden former profiles and rejects unknown status values. No production records were edited.
+
+---
+
 ## Session: 2026-11-16 — contact form inbox review and URL-only bot screening
 
 **Agent:** ChatGPT

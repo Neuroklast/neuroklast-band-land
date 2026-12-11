@@ -1,3 +1,4 @@
+import { memberStatusSchema } from '@/lib/member-status'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 
@@ -53,7 +54,7 @@ const EDITABLE = {
   members: {
     create: true,
     required: ['name'],
-    fields: { name: short, role: nullableShort, bio: nullableText, photo_storage_path: nullableShort, photo_url: url, display_order: order, active: z.boolean() },
+    fields: { name: short, role: nullableShort, bio: nullableText, photo_storage_path: nullableShort, photo_url: url, display_order: order, active: z.boolean(), membership_status: memberStatusSchema },
   },
   gallery: {
     create: false,

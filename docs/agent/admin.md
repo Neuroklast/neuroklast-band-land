@@ -12,6 +12,10 @@
 
 Tracked violations and remediation criteria: [Architecture Debt Audit A-01, A-02, A-04 and A-11](../ARCHITECTURE_DEBT_AUDIT_2026-11-15.md).
 
+## Band member status and publication
+
+Membership (`current` / `former`) and website visibility (`members.active`) are independent. Changing a member's status does not delete the record, alter its photo or biography, or change the visibility toggle. Only visible profiles reach the public biography, which groups current and former members separately. The legacy roster import does not overwrite or remove former members. Apply the additive schema before shipping the application; existing records keep their visibility and default to current until an admin explicitly changes their status.
+
 ## Background editor video presentation and preview/save boundary (2026-10-29)
 
 The site-wide `BackgroundConfigEditor.tsx` owns all media/path state, `useUnsavedChanges`, `broadcastAdminDraft('background')`, `updateSiteConfig` saving and post-save refresh. Controlled display sections have been extracted: `BackgroundDesktopVideoControls.tsx` for the desktop video enable switch, picker and opacity; `BackgroundMobileVideoControls.tsx` for the mobile 'same', 'separate', 'off' selector and conditional video picker; `BackgroundOpacitySlider.tsx` reuses original Radix slider markup. Keep existing picker R2 prefixes, scrub variants, labels and CSS. The parent remains responsible for automatically enabling desktop video after successful upload and clearing errors.
