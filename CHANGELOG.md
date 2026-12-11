@@ -285,3 +285,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Unused import warnings in the refactored hook (`toggleSection`, `reorderSections`,
   `SOCIAL_LINKS_INITIAL` were imported but not needed in the hook file; they are now
   imported only in the step components that use them).
+
+### NeuroSub release integration
+- Support product-scoped official NeuroSub release metadata and Windows download redirects when demo downloads are enabled. Licensing support does not redirect to another plugin's account.

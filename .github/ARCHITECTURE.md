@@ -192,3 +192,6 @@ All security enforcement remains exclusively server-side in the `api/` directory
 
 **Zero visual change:** All DOM elements, CSS classes, and Framer Motion transitions
 are preserved byte-for-byte relative to the original rendering.
+
+### NeuroSub release distribution
+The official GitHub release parser and public catalog use a product-scoped slug, tag, artifact filename, digest and official download URL. NeuroSub follows this contract independently from NeuroKore and NeuroMeter; demo downloads are gated by its product configuration.

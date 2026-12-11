@@ -104,3 +104,8 @@ See [commerce setup and launch checks](docs/NEUROKORE_COMMERCE.md). All launch c
 - [ ] R2 file hashes and displayed versions match GitHub; public/admin views refresh.
 - [ ] Interrupted transfer can retry without duplicate versions or replacing published assets.
 - [ ] Missing/wrong sync credentials deny import; withdrawn releases stay withdrawn.
+
+### NeuroSub release distribution
+- [ ] Verify active versus hidden product and disabled demo downloads.
+- [ ] Verify installer and bundle routes select only matching official product releases, and reject foreign product URLs or missing digest metadata.
+- [ ] Verify native installer signing and actual artifact availability before enabling public distribution. R2 import is not part of this source change.
