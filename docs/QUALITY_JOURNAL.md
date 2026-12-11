@@ -201,3 +201,12 @@ Chronological and append-only record of source changes. The CI check validates n
 - Failure path: Failed setup, checkout or validation blocks release; do not bypass the checks.
 - Docs updated: Quality journal and workflow operations guide document this upgrade.
 - Residual risk: Privileged workflows relying on fork PR checkout may intentionally fail under the new safety defaults.
+
+## 2026-12-11 | Record compatibility contract for setup-node 7
+- Scope: GitHub Actions dependency update setup-node 7 in pull request #640 and its CI consumer contract.
+- Root cause: The action upgrade changes its implementation and Node provisioning behavior; the workflow's selected Node version must remain explicit.
+- Owner: Repository maintainers own workflow action compatibility and security defaults.
+- Tests: Repeat CI with npm ci, lint, typecheck and unit tests, verifying the selected Node version and lockfile-based cache.
+- Failure path: Failed setup, checkout or validation blocks release; do not bypass the checks.
+- Docs updated: Quality journal and workflow operations guide document this upgrade.
+- Residual risk: Runner runtime and package-manager cache changes could affect dependency installation.

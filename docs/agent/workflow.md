@@ -139,3 +139,6 @@ For any changes under `lib/billing/`, `lib/mcp/billing.ts`, `app/admin/(protecte
 
 ### Checkout 7 workflow compatibility
 Preserve checkout's safer fork PR restrictions. Do not opt in to unsafe pull_request_target or workflow_run checkout to fix an execution failure; redesign that workflow instead.
+
+### setup-node 7 workflow compatibility
+Keep the workflow's Node version and npm ci lockfile installation explicit; do not enable prerelease Node selection or change cache trust implicitly.
