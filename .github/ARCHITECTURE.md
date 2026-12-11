@@ -279,5 +279,8 @@ The new `lib/billing/service.ts` is the canonical owner of customer and invoice 
 
 Separate identity-based contact rules from content rules. The canonical server lookup matches exact case-normalized email and domain. The admin API resolves the selected stored message server-side and atomically mutates the rule and audit entry. Existing requests are retained; direct mailbox traffic is not covered.
 
+### MCP seller contact email
+The billing MCP dispatcher owns the scoped seller contact email read and conditional update of the singleton billing settings row. The update compares the caller's expected email and writes only seller_email and audit metadata. Issued invoice snapshots and all other seller settings are outside this contract.
+
 ### NeuroSub release distribution
 The official GitHub release parser and public catalog use a product-scoped slug, tag, artifact filename, digest and official download URL. NeuroSub follows this contract independently from NeuroKore and NeuroMeter; demo downloads are gated by its product configuration.

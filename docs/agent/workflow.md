@@ -136,3 +136,15 @@ Run `npm run test:living-docs` and `npm run check:living-docs` locally. The stan
 ## Finance change verification (2026-11-17)
 
 For any changes under `lib/billing/`, `lib/mcp/billing.ts`, `app/admin/(protected)/billing/` or billing SQL, run the full PR CI and the disposable PostgreSQL billing contract. The existing plugin commerce workflow now includes `supabase/tests/billing.sql`. It verifies sequence confirmation, idempotent number allocation, immutable issued documents, no payment overbooking and MCP payment approval protection. Real R2, LibreOffice, tax and backup verification remain separate release gates. Never run invoice migrations in a Vercel build. See `docs/BILLING_OPERATIONS.md`.
+
+### Checkout 7 workflow compatibility
+Preserve checkout's safer fork PR restrictions. Do not opt in to unsafe pull_request_target or workflow_run checkout to fix an execution failure; redesign that workflow instead.
+
+### setup-node 7 workflow compatibility
+Keep the workflow's Node version and npm ci lockfile installation explicit; do not enable prerelease Node selection or change cache trust implicitly.
+
+### setup-java 6 workflow compatibility
+Keep the configured JDK distribution and version unchanged. The setup-java action version is not the selected Java version. Verify KoSIT validation actually executes.
+
+### Artifact upload action version 7
+Retain the default archive upload mode for existing multi-file consumers. Direct unarchived mode is single-file only and requires a separate consumer contract. Verify the runner supports the action runtime and exercise artifact download after upgrades.
