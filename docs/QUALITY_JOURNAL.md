@@ -147,3 +147,12 @@ Chronological and append-only record of source changes. The CI check validates n
 - Failure path: Invalid input, stale expected email or missing administrator/MFA context must not change seller settings.
 - Docs updated: Architecture, QA checklist, security guide and this journal.
 - Residual risk: No production email change or live authorization verification has been performed.
+
+## 2026-12-11 | Record compatibility contract for Node types 26
+- Scope: Dependency update Node types 26 in pull request #603 and its existing consumer contract.
+- Root cause: The type declarations cross a major Node version boundary and must remain aligned with the actual deployment runtime.
+- Owner: Repository maintainers own dependency compatibility and lockfile consistency.
+- Tests: Run TypeScript and full CI; verify actual runtime Node version and avoid calling APIs absent from it.
+- Failure path: Failed dependency installation, typecheck or tests block release; do not skip checks.
+- Docs updated: Quality journal documents the upgrade and its acceptance criteria.
+- Residual risk: Passing typecheck with newer declarations alone does not establish runtime compatibility.
