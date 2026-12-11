@@ -117,9 +117,9 @@ export default async function ContactInboxPage({
               <p className="whitespace-pre-wrap break-words border-t border-zinc-800 pt-3 text-sm leading-7 text-zinc-200">{item.message}</p>
               <ContactCaseActions id={item.id} email={item.email} isClosed={Boolean(item.closed_at)} />
               {blockStatusAvailable && <div className="flex flex-wrap gap-3">
-                <SenderBlockButton id={item.id} kind="email" value={item.email}
+                <SenderBlockButton key={'email:' + String(blockedEmails.has(senderBlockTargets(item.email).email))} id={item.id} kind="email" value={item.email}
                   alreadyBlocked={blockedEmails.has(senderBlockTargets(item.email).email)} />
-                <SenderBlockButton id={item.id} kind="domain" value={senderBlockTargets(item.email).domain}
+                <SenderBlockButton key={'domain:' + String(blockedDomains.has(senderBlockTargets(item.email).domain))} id={item.id} kind="domain" value={senderBlockTargets(item.email).domain}
                   alreadyBlocked={blockedDomains.has(senderBlockTargets(item.email).domain)} />
               </div>}
             </article>
