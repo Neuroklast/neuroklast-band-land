@@ -3,12 +3,14 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   currentHeaders: new Headers(),
   insert: vi.fn(async (_value: unknown) => ({ error: null })),
+  limit: vi.fn(async () => ({ allowed: true })),
 }))
 
 vi.mock('server-only', () => ({}))
 vi.mock('next/headers', () => ({
   headers: vi.fn(async () => mocks.currentHeaders),
 }))
+vi.mock('@/lib/rate-limit', () => ({ consumeRequestRateLimit: mocks.limit }))
 vi.mock('@/lib/neurokore/server', () => ({
   db: () => ({ from: (table: string) => {
     if (table !== 'contact_security_events') throw new Error('Unexpected table')
@@ -29,6 +31,7 @@ describe('contact security collection', () => {
     vi.stubEnv('IPINFO_TOKEN', '')
     vi.stubEnv('SECURITY_IP_INTELLIGENCE_ENABLED', '0')
     mocks.insert.mockReset().mockResolvedValue({ error: null })
+    mocks.limit.mockReset().mockResolvedValue({ allowed: true })
     mocks.currentHeaders = new Headers({
       'x-vercel-forwarded-for': senderIp,
       'x-vercel-ip-country': 'DE',
@@ -56,6 +59,23 @@ describe('contact security collection', () => {
     expect(JSON.stringify(value)).not.toContain(senderIp)
     expect(JSON.stringify(value)).not.toContain(userAgent)
     expect(JSON.stringify(value)).not.toContain('We would like to book')
+  })
+
+  it('caps security-event writes independently of form submissions', async () => {
+    mocks.limit.mockResolvedValue({ allowed: false })
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+    vi.stubEnv('IPINFO_TOKEN', 'test-key')
+    vi.stubEnv('SECURITY_IP_INTELLIGENCE_ENABLED', '1')
+    await recordContactSecurity('rate_limited')
+    expect(mocks.limit).toHaveBeenCalledWith({
+      namespace: 'contact-security-events',
+      limit: 30,
+      windowSeconds: 3600,
+      ip: senderIp,
+    })
+    expect(mocks.insert).not.toHaveBeenCalled()
+    expect(fetch).not.toHaveBeenCalled()
   })
 
   it('does not contact an external service unless explicitly enabled', async () => {
