@@ -85,6 +85,23 @@ export default async function SecurityCenterPage({
               </div>
             ))}
           </section>
+          <section aria-label="Externe Netzwerkprüfung" className="rounded-lg border border-zinc-800 bg-zinc-950/70 px-4 py-4">
+            <h2 className="text-sm font-semibold text-zinc-100">Externe Netzwerkerkennung</h2>
+            <p className="mt-1 text-sm text-zinc-300">
+              {summary.external_detection.status === 'ready'
+                ? 'IPinfo ist konfiguriert. Ob eine einzelne Anfrage geprüft wurde, steht im jeweiligen Ereignis.'
+                : summary.external_detection.status === 'missing_token'
+                  ? 'Nicht aktiv: IPinfo-Zugangsschlüssel fehlt.'
+                  : summary.external_detection.status === 'invalid_plan'
+                    ? 'Nicht aktiv: Nicht unterstützter IPinfo-API-Tarif.'
+                    : 'Deaktiviert: Es werden keine IP-Adressen an IPinfo übertragen.'}
+            </p>
+            <p className="mt-2 text-xs text-zinc-500">
+              API-Modus: {summary.external_detection.plan ?? 'Unbekannt'}.
+              VPN-, Proxy- und Tor-Einstufungen sind technische Hinweise und keine Personenidentifikation.
+              Fehlende Daten werden als unbekannt dargestellt.
+            </p>
+          </section>
           <form method="get" className="flex flex-wrap items-end gap-3 rounded-lg border border-zinc-800 bg-zinc-900 p-4">
             <label className="text-sm text-zinc-300">
               Risiko
