@@ -22,7 +22,9 @@ Erkennbare Unicode-Formatierungszeichen und automatisierte User-Agents sind ledi
 IPinfo-Privacy-Lookup unterstützt VPN, Proxy, Tor, Relay und Hosting-Kategorien.
 Die Funktion ist ausdrücklich standardmäßig ausgeschaltet:
 - SECURITY_IP_INTELLIGENCE_ENABLED=1
+- SECURITY_IPINFO_COMPLIANCE_APPROVED=1 (erst nach abgeschlossener und dokumentierter Interessenabwägung, Vertragssichtung und Prüfung internationaler Übermittlungen)
 - IPINFO_TOKEN muss vorhanden sein.
+- IPINFO_API_MODE=plus (Standard), max, core oder custom. Plus/Max liefern einzelne VPN-, Proxy-, Tor- und Relay-Signale, Core nur allgemeine Anonymitäts-/Hosting-Indikatoren, Custom nutzt den separaten Legacy-Endpunkt. Ein unvollständiges Ergebnis bleibt unbekannt. Die aktuell gebuchten IPinfo-Daten müssen zum Modus passen.
 
 Vor dem Einschalten: Auftragsverarbeitung und Drittlandübermittlung prüfen, Verzeichnis der Verarbeitungstätigkeiten und Datenschutzerklärung vervollständigen und Erforderlichkeit dokumentieren. Eine Anfrage überträgt die aktuelle IP kurzzeitig an IPinfo. Keine Speicherung der IP als Klartext in unserer Ereignistabelle. Bei Ausfall oder Mehrdeutigkeit bleibt network_state=unknown, niemals automatisch none. Ergebnisse nicht zur Identifizierung von Personen verwenden.
 
