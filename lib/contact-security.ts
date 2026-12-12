@@ -106,7 +106,7 @@ async function networkIntelligence(ip: string | null): Promise<Detection> {
     if (value[names[2]] === true) return { network: 'proxy', unclassifiedAnonymous: false }
     if (value[names[3]] === true) return { network: 'relay', unclassifiedAnonymous: false }
     if (value[names[4]] === true) return { network: 'hosting', unclassifiedAnonymous: false }
-    if (names.slice(0, 4).every((key) => value[key] === false)) {
+    if (names.every((key) => value[key] === false)) {
       return { network: 'none', unclassifiedAnonymous: false }
     }
     return unavailable
