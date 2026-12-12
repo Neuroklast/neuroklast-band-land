@@ -30,6 +30,7 @@ describe('contact security collection', () => {
     vi.stubEnv('RATE_LIMIT_SALT', 'test-secret-do-not-use-in-production')
     vi.stubEnv('IPINFO_TOKEN', '')
     vi.stubEnv('SECURITY_IP_INTELLIGENCE_ENABLED', '0')
+    vi.stubEnv('IPINFO_API_MODE', 'plus')
     mocks.insert.mockReset().mockResolvedValue({ error: null })
     mocks.limit.mockReset().mockResolvedValue({ allowed: true })
     mocks.currentHeaders = new Headers({
@@ -92,13 +93,67 @@ describe('contact security collection', () => {
     vi.stubEnv('IPINFO_TOKEN', 'test-key')
     vi.stubEnv('SECURITY_IP_INTELLIGENCE_ENABLED', '1')
     vi.stubGlobal('fetch', vi.fn(async () => ({
-      ok: true, json: async () => ({ vpn: true, proxy: false, hosting: true }),
+      ok: true, json: async () => ({ is_vpn: true, is_proxy: false, is_hosting: true }),
     })))
     await recordContactSecurity('submitted')
     const value = mocks.insert.mock.calls[0][0] as Record<string, unknown>
     expect(value.network_state).toBe('vpn')
     expect(value.risk_signals).toContain('anonymizing_or_hosting_network')
     expect(value.risk_score).toBe(10)
+  })
+
+  it('supports documented Plus API and sends token in Authorization rather than URL', async () => {
+    vi.stubEnv('IPINFO_TOKEN', 'test-key')
+    vi.stubEnv('SECURITY_IP_INTELLIGENCE_ENABLED', '1')
+    const call = vi.fn(async () => ({
+      ok: true, json: async () => ({
+        is_vpn: false, is_proxy: false, is_relay: false, is_tor: true,
+      }),
+    }))
+    vi.stubGlobal('fetch', call)
+    await recordContactSecurity('submitted')
+    expect(call).toHaveBeenCalledWith(
+      'https://api.ipinfo.io/lookup/203.0.113.11/anonymous',
+      expect.objectContaining({
+        headers: { Authorization: 'Bearer test-key', Accept: 'application/json' },
+      }),
+    )
+    expect((mocks.insert.mock.calls[0][0] as Record<string, unknown>).network_state).toBe('tor')
+  })
+
+  it('does not pretend a Core anonymous flag is an identified VPN', async () => {
+    vi.stubEnv('IPINFO_TOKEN', 'test-key')
+    vi.stubEnv('SECURITY_IP_INTELLIGENCE_ENABLED', '1')
+    vi.stubEnv('IPINFO_API_MODE', 'core')
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true, json: async () => ({ is_anonymous: true, is_hosting: false }),
+    })))
+    await recordContactSecurity('submitted')
+    const value = mocks.insert.mock.calls[0][0] as Record<string, unknown>
+    expect(value.network_state).toBe('unknown')
+    expect(value.risk_signals).toContain('anonymous_network_unclassified')
+    expect(value.risk_score).toBe(10)
+  })
+
+  it('supports legacy custom API fields without mistaking missing data for none', async () => {
+    vi.stubEnv('IPINFO_TOKEN', 'test-key')
+    vi.stubEnv('SECURITY_IP_INTELLIGENCE_ENABLED', '1')
+    vi.stubEnv('IPINFO_API_MODE', 'custom')
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true, json: async () => ({ vpn: false, proxy: true, tor: false, relay: false }),
+    })))
+    await recordContactSecurity('submitted')
+    expect((mocks.insert.mock.calls[0][0] as Record<string, unknown>).network_state).toBe('proxy')
+  })
+
+  it('keeps network state unknown for malformed or insufficient provider data', async () => {
+    vi.stubEnv('IPINFO_TOKEN', 'test-key')
+    vi.stubEnv('SECURITY_IP_INTELLIGENCE_ENABLED', '1')
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true, json: async () => ({ error: 'plan unavailable' }),
+    })))
+    await recordContactSecurity('submitted')
+    expect((mocks.insert.mock.calls[0][0] as Record<string, unknown>).network_state).toBe('unknown')
   })
 
   it('records suspicious Unicode without preserving the submitted text', async () => {
