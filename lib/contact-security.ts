@@ -3,6 +3,7 @@ import { createHmac } from 'node:crypto'
 import { isIP } from 'node:net'
 import { headers } from 'next/headers'
 import { db } from '@/lib/neurokore/server'
+import { consumeRequestRateLimit } from '@/lib/rate-limit'
 
 export type ContactSecurityEvent =
   | 'submitted' | 'honeypot' | 'invalid' | 'rate_limited'
@@ -82,6 +83,15 @@ export async function recordContactSecurity(
   try {
     const h = await headers()
     const ip = clientIp(h)
+    // Limit expensive evidence writes and optional provider requests separately from
+    // the public-form limit. This protects the ledger when a bot keeps submitting
+    // after its form allowance has already been exhausted.
+    if (ip) {
+      const allowance = await consumeRequestRateLimit({
+        namespace: 'contact-security-events', limit: 30, windowSeconds: 3600, ip,
+      })
+      if (!allowance.allowed) return
+    }
     const ua = (h.get('user-agent') ?? '').slice(0, 180)
     const family = browserFamily(ua)
     const language = (h.get('accept-language') ?? '').slice(0, 20).split(',')[0]
