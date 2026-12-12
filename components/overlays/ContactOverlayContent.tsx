@@ -25,7 +25,7 @@ export function ContactOverlayContent({
   decorativeTexts,
   closing,
 }: ContactOverlayContentProps) {
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
   const [verificationAttempt, setVerificationAttempt] = useState(0)
   const [spamRejected, setSpamRejected] = useState(false)
   const streamLabel = decorativeTexts?.contactStreamLabel ?? '// CONTACT.INTERFACE'
