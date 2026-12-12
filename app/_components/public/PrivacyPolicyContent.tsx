@@ -81,6 +81,17 @@ export function PrivacyPolicyContent({ config }: PrivacyPolicyContentProps) {
       ],
     },
   }
+  const turnstileDisclosure = {
+    de: 'Zum Schutz des Kontaktformulars verwenden wir Cloudflare Turnstile (Cloudflare, Inc.). Beim Öffnen des Kontaktformulars kann Cloudflare technische Sicherheitssignale wie IP-Adresse, Browserdaten und TLS-Merkmale verarbeiten, um automatisierte Eingaben zu erkennen. Die Verarbeitung dient der Missbrauchsabwehr auf Grundlage unseres berechtigten Interesses (Art. 6 Abs. 1 lit. f DSGVO). Für Angaben zu Cloudflares Datenverarbeitung und internationalen Übermittlungen siehe https://www.cloudflare.com/de-de/turnstile-privacy-policy/. Die Formularnachricht wird nicht zur Bot-Prüfung an Cloudflare übermittelt.',
+    en: 'We use Cloudflare Turnstile (Cloudflare, Inc.) to protect the contact form against automated submissions. When the contact form is opened, Cloudflare may process technical security signals including IP address, browser information and TLS characteristics. The legal basis is our legitimate interest in preventing abuse (GDPR Art. 6(1)(f)). Cloudflare describes its data processing and international transfers at https://www.cloudflare.com/turnstile-privacy-policy/. The message text is not submitted to Cloudflare for bot detection.',
+    uk: 'Для захисту контактної форми від ботів ми використовуємо Cloudflare Turnstile (Cloudflare, Inc.). Під час відкриття форми Cloudflare може обробляти IP-адресу, дані браузера та TLS для перевірки безпеки. Правова підстава: законний інтерес у запобіганні зловживанням, стаття 6(1)(f) GDPR. Докладніше: https://www.cloudflare.com/turnstile-privacy-policy/. Текст повідомлення не передається Cloudflare для перевірки ботів.',
+    it: 'Per proteggere il modulo di contatto dagli invii automatizzati utilizziamo Cloudflare Turnstile (Cloudflare, Inc.). Quando si apre il modulo, Cloudflare può trattare segnali tecnici quali indirizzo IP, informazioni sul browser e caratteristiche TLS. La base giuridica è il nostro legittimo interesse nella prevenzione degli abusi (art. 6, par. 1, lett. f, GDPR). Informazioni sul trattamento e sui trasferimenti: https://www.cloudflare.com/turnstile-privacy-policy/. Il testo del messaggio non viene trasmesso a Cloudflare per la verifica.',
+    es: 'Utilizamos Cloudflare Turnstile (Cloudflare, Inc.) para proteger el formulario de contacto contra envíos automatizados. Al abrir el formulario, Cloudflare puede procesar señales técnicas como la dirección IP, datos del navegador y características TLS. La base jurídica es nuestro interés legítimo en prevenir abusos (art. 6.1.f del RGPD). Información sobre el tratamiento y las transferencias: https://www.cloudflare.com/turnstile-privacy-policy/. El texto del mensaje no se envía a Cloudflare para esta comprobación.',
+    pt: 'Utilizamos o Cloudflare Turnstile (Cloudflare, Inc.) para proteger o formulário de contacto contra submissões automáticas. Ao abrir o formulário, a Cloudflare pode tratar sinais técnicos como o endereço IP, informações do navegador e características TLS. A base jurídica é o nosso interesse legítimo em prevenir abusos (artigo 6.º, n.º 1, alínea f), do RGPD). Detalhes sobre tratamento e transferências: https://www.cloudflare.com/turnstile-privacy-policy/. O texto da mensagem não é enviado à Cloudflare para esta verificação.',
+    ja: 'お問い合わせフォームの自動送信を防ぐため、Cloudflare Turnstile（Cloudflare, Inc.）を利用します。フォームを開く際に、CloudflareがIPアドレス、ブラウザー情報、TLSの特徴などの技術的なセキュリティ情報を処理する場合があります。法的根拠は不正利用防止の正当な利益（GDPR第6条第1項(f)）です。詳細は https://www.cloudflare.com/turnstile-privacy-policy/ をご覧ください。お問い合わせ本文はボット判定のためにCloudflareへ送信されません。',
+    ko: '문의 양식의 자동 전송을 방지하기 위해 Cloudflare Turnstile(Cloudflare, Inc.)을 사용합니다. 양식을 열 때 Cloudflare가 IP 주소, 브라우저 정보 및 TLS 특성 등 기술적 보안 신호를 처리할 수 있습니다. 법적 근거는 악용 방지를 위한 정당한 이익(GDPR 제6조 제1항 (f))입니다. 처리 및 국제 이전에 관한 내용은 https://www.cloudflare.com/turnstile-privacy-policy/ 에서 확인할 수 있습니다. 문의 내용은 봇 확인을 위해 Cloudflare에 전송되지 않습니다.',
+  } satisfies Record<typeof legalLocale, string>
+
   const security = securitySections[legalLocale]
 
   const isCustom = usesCustomLegalCopy(config.privacyPolicyCustom, legalLocale)
@@ -90,7 +101,7 @@ export function PrivacyPolicyContent({ config }: PrivacyPolicyContentProps) {
       title={PRIVACY_DOC_TITLE[legalLocale]}
       streamLabel={PRIVACY_STREAM[legalLocale]}
       sections={[...sections, { id: 'contact-security', title: security.title,
-        paragraphs: isCustom ? [security.title + '\n' + security.paragraphs.join('\n\n')] : security.paragraphs }]}
+        paragraphs: isCustom ? [security.title + '\n' + [...security.paragraphs, turnstileDisclosure[legalLocale]].join('\n\n')] : [...security.paragraphs, turnstileDisclosure[legalLocale]] }]}
       isCustom={isCustom}
       backHref="/"
       backLabel={t('newsletter.backHome')}

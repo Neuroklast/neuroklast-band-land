@@ -277,3 +277,14 @@ Audit follow-up: write silent npm output as valid JSON and require matching abso
 - Failure path: Optional provider failures produce network_state=unknown and do not auto-block legitimate contacts; evidence storage errors are logged without raw PII, and missing schema makes admin view fail explicitly. Review updates and audit are atomic or roll back.
 - Docs updated: ARCHITECTURE ADR, canonical schema, SECURITY_CENTER deploy/privacy guide, QA checklist, changelog, agent security/architecture/workflow.
 - Residual risk: User acceptance testing, legal assessment of Art. 6(1)(f) and § 25 TDDDG, third-party IPinfo agreement before enabling, operational notification and RLS verification are required prior to production approval.
+
+
+## 2026-12-12 | Disclose Turnstile processing before contact-form activation
+
+- Scope: Contact-form Cloudflare Turnstile configuration and localized public privacy policy, retaining existing server validation and CSP.
+- Root cause: Public anti-spam notice discussed local pseudonymous events but did not explicitly name Cloudflare Turnstile's separate browser-side data processing.
+- Owner: `app/_components/public/PrivacyPolicyContent.tsx` maintains the legal-information section; `components/forms/ContactTurnstile.tsx` and `lib/contact-turnstile.ts` retain the existing token workflow.
+- Tests: All legal locales reviewed; GitHub CI and real production challenge/send smoke tests required after configuring matched widget credentials.
+- Failure path: Partial credentials cause form verification to reject submissions; a mismatch must be corrected without bypassing server-side verification.
+- Docs updated: Changelog, QA checklist, quality journal and localized privacy information.
+- Residual risk: Cloudflare account-specific DPA, international transfer assessment and contract applicability require controller verification; publication alone does not certify GDPR compliance.
