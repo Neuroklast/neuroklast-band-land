@@ -168,6 +168,19 @@ describe('contact security collection', () => {
     expect((mocks.insert.mock.calls[0][0] as Record<string, unknown>).network_state).toBe('unknown')
   })
 
+  it('does not infer a clean network when provider omits a coverage flag', async () => {
+    vi.stubEnv('IPINFO_TOKEN', 'test-key')
+    vi.stubEnv('SECURITY_IP_INTELLIGENCE_ENABLED', '1')
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true, json: async () => ({
+        is_vpn: false, is_proxy: false, is_tor: false, is_relay: false,
+        // Missing is_hosting means not assessed, not false.
+      }),
+    })))
+    await recordContactSecurity('submitted')
+    expect((mocks.insert.mock.calls[0][0] as Record<string, unknown>).network_state).toBe('unknown')
+  })
+
   it('records suspicious Unicode without preserving the submitted text', async () => {
     await recordContactSecurity('blocked_content', {
       subject: 'Offer', message: 'Example\u200Bhidden\u202Etext',
