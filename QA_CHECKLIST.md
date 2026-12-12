@@ -1,5 +1,15 @@
 # QA checklist
 
+## Production Turnstile activation
+
+- [ ] Configure Cloudflare Turnstile widget for neuroklast.net in managed mode with public sitekey and encrypted server secret. Keep both keys consistent and restrict hostnames.
+- [ ] Review the Cloudflare privacy addendum and the controller's actual contractual processing/transfer terms.
+- [ ] Confirm the contact form and privacy notice render for all supported locales with CSP allowing challenges.cloudflare.com.
+- [ ] Check server-side Siteverify rejects missing, expired and wrong-hostname tokens, while a genuine widget token accepts a legitimate contact request.
+- [ ] Verify Resend delivery and one security-event record after production deployment; do not silently disable the challenge when credentials are partial.
+- [ ] Confirm GitHub CI, Vercel deployment readiness, no customer-impacting runtime errors and admin visibility.
+
+
 ## Security Center (2026-12-12)
 
 - [ ] Apply `supabase/security-center.sql` before deploying application code; compare schema and actual DB.
