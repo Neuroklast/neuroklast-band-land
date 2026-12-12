@@ -1,5 +1,16 @@
 # Security & GDPR
 
+## Contact Security Center: minimization and security contract
+
+- Only form submissions trigger security-event capture, not general browsing. No canvas/WebGL/font fingerprinting, persistent device ID, raw IP/UA or cross-site tracking is collected.
+- Daily HMAC pseudonyms from `RATE_LIMIT_SALT` allow short-term correlation only. Geo/ASN/browser labels and Unicode obfuscation flags are uncertain metadata, not human identities or proof of culpability.
+- Optional IPinfo request privacy classification requires ALL of `SECURITY_IP_INTELLIGENCE_ENABLED=1`, `SECURITY_IPINFO_COMPLIANCE_APPROVED=1`, plus `IPINFO_TOKEN`. `IPINFO_API_MODE` selects plus/max/core/custom; without the correct paid data rights the result remains unknown. Default to disabled and `unknown`; do not infer `none` without provider evidence or block solely for VPN status. Before enabling, verify Art. 6(1)(f) legitimate-interest assessment, DPA, transfers, Article 13 transparency and necessity under § 25 TDDDG for any later high-entropy client collection.
+- Tables have RLS enabled, public grants revoked, only service-role access. Admin and MCP require verified admin and MFA; reviews are transactional RPCs with actor/client/reason audit.
+- Security events expire at 30 days, review audits at 90 days via the existing CRON_SECRET-protected retention job. Distinct support-message retention remains in effect.
+- New Security Center or risk-provider failures may not falsely claim contact delivery succeeded or silently bypass a mandatory security gate. Event logging best-effort status is documented; prevent raw diagnostic details from leaking.
+- Security Center classification is never grounds to identify, shame, blacklist or report a natural person without separate, verified evidence.
+
+
 ## Admin video worker
 
 The exact authenticated FFmpeg Worker response owns a narrow policy that permits same-origin scripts and WebAssembly compilation without JavaScript eval, inline JS or nested workers. The other assets and public routes keep the standard policy. Authorization and private no-store asset delivery still apply, and FFmpeg binaries remain outside the public directory.

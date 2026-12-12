@@ -25,7 +25,7 @@ export function ContactOverlayContent({
   decorativeTexts,
   closing,
 }: ContactOverlayContentProps) {
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
   const [verificationAttempt, setVerificationAttempt] = useState(0)
   const [spamRejected, setSpamRejected] = useState(false)
   const streamLabel = decorativeTexts?.contactStreamLabel ?? '// CONTACT.INTERFACE'
@@ -257,6 +257,14 @@ export function ContactOverlayContent({
               </p>
             )}
             <ContactTurnstile resetSignal={verificationAttempt} />
+            <p className="text-xs leading-5 text-muted-foreground">
+              {locale === 'de'
+                ? 'Zum Schutz vor Spam und Missbrauch verarbeiten wir beim Absenden kurzfristige, pseudonymisierte Anfragekennungen und begrenzte Browser- und Netzwerkhinweise. Keine dauerhafte Wiedererkennung oder Speicherung der Klartext-IP. Einzelheiten in der '
+                : 'To prevent spam and abuse we briefly process pseudonymous request identifiers and limited browser/network signals when you submit. We do not store plaintext IP addresses or persistent device identifiers. Details in the '}
+              <a href="/privacy-policy" className="underline underline-offset-2">
+                {locale === 'de' ? 'Datenschutzerklärung' : 'privacy policy'}
+              </a>.
+            </p>
             <Button type="submit" className="w-full font-mono uppercase hover-glitch">
               <PaperPlaneTilt className="mr-2 h-5 w-5" />
               <span className="hover-chromatic">

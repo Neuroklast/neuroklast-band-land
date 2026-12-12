@@ -47,6 +47,7 @@ const NAV_ICONS: Record<string, Icon> = {
   '/admin/site-config': Gear,
   '/admin/legal': Scroll,
   '/admin/security': Lock,
+  '/admin/security-center': ShieldCheck,
   '/admin/privacy': ShieldCheck,
   '/admin/orders': Receipt,
   '/admin/contact-inbox': Envelope,

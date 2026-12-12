@@ -1,5 +1,23 @@
 # QA checklist
 
+## Security Center (2026-12-12)
+
+- [ ] Apply `supabase/security-center.sql` before deploying application code; compare schema and actual DB.
+- [ ] Verify public anon and authenticated roles cannot read/write either security table or execute the review RPC; service-role-only access works.
+- [ ] Admin dashboard `/admin/security-center` refuses missing admin and missing MFA, lists events with meaningful loading/error states, filters, and no raw IP, user-agent or message content.
+- [ ] Submit a legitimate contact request: existing Resend delivery works, event is linked by UUID and no PII leaks into the event ledger.
+- [ ] Honeypot, configured block, rate limit, Turnstile refusal and message delivery failure produce correct security-only events without storing blocked content.
+- [ ] Test daily-changing request HMAC, hostname trust boundary, unknown VPN classification when provider is off/unavailable, and non-blocking classification when on.
+- [ ] MCP overview/list/get/review rejects unauthorised OAuth clients or sessions without MFA and records an atomic review audit for approved admins.
+- [ ] Review buttons require a reason and never block/delete mail; check audit and actor identity.
+- [ ] Privacy notice is shown alongside the form; all supported language versions and any legal override must be checked before production approval.
+- [ ] Verify 30-day event and 90-day audit retention through the protected cron; no unrelated contact records are deleted.
+- [ ] IPinfo lookup remains OFF until documented GDPR legal basis, DPA, provider transfer assessment and privacy notice are approved; enable only with separate `SECURITY_IPINFO_COMPLIANCE_APPROVED=1` flag.
+- [ ] Verify missing token, missing compliance approval, incorrect provider tier and malformed API responses result in `unknown`, never fabricated clean/VPN classifications.
+- [ ] Verify Plus/Max/Core/Custom API shapes against the exact subscribed IPinfo tier, with no external requests without approval and no authentication token in frontend responses.
+- [ ] Execute typecheck, lint, Vitest, living docs CI, build and a production smoke test; mark unrun checks as pending.
+
+
 ## Admin background video
 
 - [ ] A signed-in admin can encode a tiny local MP4 before storage upload. The Worker has one scoped CSP with WebAssembly compilation, no JS eval and only same-origin scripts.

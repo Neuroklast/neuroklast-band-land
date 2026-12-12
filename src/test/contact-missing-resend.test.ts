@@ -20,6 +20,8 @@ vi.mock('@/lib/api-secrets', () => ({
   getApiSecret: vi.fn(async () => null),
 }))
 
+vi.mock('@/lib/contact-security', () => ({ recordContactSecurity: vi.fn(async () => undefined) }))
+
 import { submitContact } from '@/app/_actions/contact'
 
 function form(): FormData {

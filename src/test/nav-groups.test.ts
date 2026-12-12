@@ -13,12 +13,13 @@ describe('nav-groups active matching', () => {
     expect(resolveActiveNavItem('/admin/releases')?.href).toBe('/admin/releases')
   })
 
-  it('preserves 30 prior and 4 new billing destinations exactly once', () => {
+  it('preserves prior destinations and adds Security Center exactly once', () => {
     const hrefs = ADMIN_NAV_ITEMS.map((item) => item.href)
-    expect(hrefs).toHaveLength(34)
+    expect(hrefs).toHaveLength(35)
     expect(new Set(hrefs).size).toBe(hrefs.length)
     expect(hrefs).toContain('/admin/contact-inbox')
     expect(hrefs).toContain('/admin/contact-spam')
+    expect(hrefs).toContain('/admin/security-center')
     expect(hrefs).toContain('/admin/withdrawals')
     expect(hrefs).toContain('/admin/releases/sync')
     for(const href of ['/admin/billing','/admin/billing/customers','/admin/billing/review','/admin/billing/settings']) expect(hrefs).toContain(href)
@@ -26,6 +27,7 @@ describe('nav-groups active matching', () => {
 
   it('opens the correct section for nested pages without stealing the catalogue sync route', () => {
     expect(resolveActiveNavGroupId('/admin/contact-spam')).toBe('support')
+    expect(resolveActiveNavGroupId('/admin/security-center')).toBe('support')
     expect(resolveActiveNavGroupId('/admin/orders')).toBe('shop')
     expect(resolveActiveNavGroupId('/admin/billing/new')).toBe('billing')
     expect(resolveActiveNavGroupId('/admin/billing/customers/abc')).toBe('billing')

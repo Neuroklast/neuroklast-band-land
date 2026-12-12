@@ -9,6 +9,7 @@ const MFA_ADMIN_PAGES = new Set([
   '/admin/orders',
   '/admin/contact-inbox',
   '/admin/contact-spam',
+  '/admin/security-center',
   '/admin/privacy',
   '/admin/withdrawals',
   '/admin/plugins/beta-diagnostics',

@@ -39,6 +39,12 @@ export async function GET(request: Request) {
     const stale = await client.from('plugin_contact_requests').delete()
       .lt('created_at', contactCutoff)
     if (stale.error) throw stale.error
+    const securityExpired = await client.from('contact_security_events').delete()
+      .lt('expires_at', new Date().toISOString())
+    if (securityExpired.error) throw securityExpired.error
+    const auditExpired = await client.from('contact_security_audit').delete()
+      .lt('created_at', new Date(Date.now() - 90 * 86400000).toISOString())
+    if (auditExpired.error) throw auditExpired.error
     return Response.json({ ok: true, cutoff }, { headers: { 'Cache-Control': 'no-store' } })
   } catch {
     return Response.json({ error: 'Retention cleanup failed' }, { status: 503 })

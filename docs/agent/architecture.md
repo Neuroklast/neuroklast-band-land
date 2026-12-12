@@ -1,5 +1,12 @@
 # Architecture & Code Structure
 
+## Contact Security Center boundary
+
+`app/_actions/contact.ts` is the only contact submission orchestrator. `lib/contact-security.ts` records bounded metadata as best-effort security evidence without changing the existing Resend outcome or leaking blocked content. `lib/security-center.ts` owns query filters and an atomic review RPC. Admin access uses `admin()` and `/admin/security-center` is included in the MFA route registry. MCP tools reuse the current OAuth client allowlist, admin role, recorded MFA consent and rate limit via `authenticateMcp()`. Never expose security events via editorial collection APIs.
+
+`supabase/security-center.sql` adds RLS-enabled, public-inaccessible event and audit tables; the same definitions live in canonical `supabase/schema.sql` for idempotent application. Deploy migration first. HMAC request identifiers rotate daily and raw request IPs/UA strings do not enter the event ledger. The existing cron purges 30-day events and 90-day review audits. Network intelligence stays off until security privacy review. See `docs/SECURITY_CENTER.md`.
+
+
 ## Public background and roster ownership
 
 The homepage resolves both saved image and video via the shared R2 helpers before using the existing public compositor; mobile retains a static asset and never loads the desktop background MP4. Membership status classifies already-visible rows and must never replace the public visibility filter. Apply the additive schema before deploying new reads.
