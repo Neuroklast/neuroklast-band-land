@@ -6,6 +6,7 @@ import { CONTACT_SPAM_CONFIG_KEY, isContactSpam, parseContactSpamConfig } from '
 import { hasFilledHoneypot, isMirroredUrlOnlySubmission, isUnsolicitedSalesPitch } from '@/lib/contact-spam'
 import { verifyContactTurnstile } from '@/lib/contact-turnstile'
 import { checkContactRateLimit } from '@/lib/server-rate-limit'
+import { recordContactSecurity } from '@/lib/contact-security'
 import { db } from '@/lib/neurokore/server'
 import { isContactSenderBlocked } from '@/lib/contact-sender-blocklist-server'
 
@@ -24,6 +25,7 @@ export async function submitContact(
 ): Promise<{ error?: string; success?: boolean }> {
   // Silently discard obvious bots, without storing them or sending mail.
   if (hasFilledHoneypot(formData)) {
+    await recordContactSecurity('honeypot')
     return { success: true }
   }
 
@@ -36,11 +38,13 @@ export async function submitContact(
   }
   const parsed = contactFormSchema.safeParse(raw)
   if (!parsed.success) {
+    await recordContactSecurity('invalid')
     return { error: 'invalid' }
   }
 
   const allowed = await checkContactRateLimit()
   if (!allowed) {
+    await recordContactSecurity('rate_limited')
     return { error: 'rate_limit' }
   }
 
@@ -48,19 +52,24 @@ export async function submitContact(
   // URL-only echoes contain no enquiry. Discard before database/config reads,
   // inbox insertion or Resend delivery, without exposing the detection rule.
   if (isMirroredUrlOnlySubmission({ subject, message })) {
+    await recordContactSecurity('blocked_content', { subject, message })
     return { success: true }
   }
 
   // Explicit admin blacklist takes precedence over sales-pitch screening.
   // Block before persistence, email delivery or challenge verification.
   try {
-    if (await isContactSenderBlocked(email)) return { error: 'spam_suspected' }
+    if (await isContactSenderBlocked(email)) {
+      await recordContactSecurity('blocked_sender', { subject, message })
+      return { error: 'spam_suspected' }
+    }
     const { data, error } = await db().from('site_config')
       .select('value').eq('key', CONTACT_SPAM_CONFIG_KEY).maybeSingle()
     if (error) throw error
     const config = parseContactSpamConfig(data?.value)
     if (!config) throw new Error('Invalid contact spam filter configuration')
     if (isContactSpam(subject, message, config)) {
+      await recordContactSecurity('blocked_content', { subject, message })
       return { error: 'spam_suspected' }
     }
   } catch {
@@ -69,10 +78,12 @@ export async function submitContact(
   }
 
   if (isUnsolicitedSalesPitch(parsed.data)) {
+    await recordContactSecurity('blocked_sales', { subject, message })
     return { success: true }
   }
 
   if (!(await verifyContactTurnstile(formData))) {
+    await recordContactSecurity('blocked_turnstile')
     return { error: 'verification_failed' }
   }
   // Contact details are self-reported. Matching orders helps support triage
@@ -106,6 +117,7 @@ export async function submitContact(
         await db().from('plugin_contact_requests').update({ delivery_state: 'failed' })
           .eq('id', contactId)
       }
+      await recordContactSecurity('delivery_failed', { contactRequestId: contactId, subject, message })
       return { error: 'send_failed' }
     }
     // Local dev without a key: do not pretend a booking was delivered in production.
@@ -147,6 +159,7 @@ export async function submitContact(
       await db().from('plugin_contact_requests').update({ delivery_state: 'failed' })
         .eq('id', contactId).then(() => undefined, () => undefined)
     }
+    await recordContactSecurity('delivery_failed', { contactRequestId: contactId, subject, message })
     return { error: 'send_failed' }
   }
   if (contactId) {
@@ -157,6 +170,9 @@ export async function submitContact(
       }).eq('id', contactId)
     } catch { console.error('[contact] delivery status persistence unavailable') }
   }
+  await recordContactSecurity(res.ok ? 'submitted' : 'delivery_failed', {
+    contactRequestId: contactId, subject, message,
+  })
   if (!res.ok) return { error: 'send_failed' }
   return { success: true }
 }
