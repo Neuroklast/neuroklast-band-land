@@ -1,6 +1,7 @@
 import 'server-only'
 import { db } from '@/lib/neurokore/server'
 import { postgresUuid } from '@/lib/mcp/postgres-uuid'
+import { ipinfoStatus } from '@/lib/contact-security'
 
 const FIELDS = 'id,contact_request_id,created_at,expires_at,event_type,risk_score,risk_signals,network_state,ip_source_key,device_key,country_code,asn,browser_family,review_state,reviewed_at'
 
@@ -55,6 +56,7 @@ export async function securityOverview() {
     high_risk: suspicious.count ?? 0,
     needs_review: needsReview.count ?? 0,
     network_indicators: anonymized.count ?? 0,
+    external_detection: ipinfoStatus(),
     notice: 'Network classifications and request pseudonyms do not identify people.',
   }
 }
