@@ -267,3 +267,13 @@ Audit follow-up: write silent npm output as valid JSON and require matching abso
 - Failure path: Either runner returning nonzero fails the combined npm test command.
 - Docs updated: Quality journal records test runner separation; existing GEO operations instructions remain applicable.
 - Residual risk: New head must pass CI; no production indexing or crawler acceptance is implied.
+
+## 2026-12-12 | Contact Security Center with bounded evidence and MFA MCP
+
+- Scope: Public NEUROKLAST contact form, its admin security dashboard, private database audit, daily retention, privacy notice and administrative MCP tools.
+- Root cause: Contact anti-spam decisions were transient and support messages offered no securely queryable, minimised technical record for spotting repeated attacks without preserving more personal data than necessary.
+- Owner: `lib/contact-security.ts` owns short-lived pseudonymous telemetry; `lib/security-center.ts` owns filtered queries and review RPC; existing `app/_actions/contact.ts` owns form outcomes; `app/api/mcp/route.ts` reuses verified OAuth/MFA.
+- Tests: Added contact-security privacy-network unit tests, isolated existing contact action mocks, and retained typecheck, lint, living-document check and integration requirements. Production testing pending schema deployment.
+- Failure path: Optional provider failures produce network_state=unknown and do not auto-block legitimate contacts; evidence storage errors are logged without raw PII, and missing schema makes admin view fail explicitly. Review updates and audit are atomic or roll back.
+- Docs updated: ARCHITECTURE ADR, canonical schema, SECURITY_CENTER deploy/privacy guide, QA checklist, changelog, agent security/architecture/workflow.
+- Residual risk: User acceptance testing, legal assessment of Art. 6(1)(f) and § 25 TDDDG, third-party IPinfo agreement before enabling, operational notification and RLS verification are required prior to production approval.
