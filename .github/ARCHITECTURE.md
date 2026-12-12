@@ -1,3 +1,17 @@
+## ADR-2026-12-12: Contact security evidence without global device tracking
+
+**Status:** Accepted for implementation, production privacy review pending.
+
+**Problem:** Contact spam and abuse had no queryable evidence dashboard or privacy-limited technical request history. Existing support content and rate-limit counters serve different concerns.
+
+**Decision:** Implement a separate service-role-only `contact_security_events` ledger with 30-day expiry, review audits with 90-day expiry and an MFA-restricted admin/MCP read-and-review interface. Record only risk categories, coarse network/browser data and daily-rotating HMAC request pseudonyms, never raw IP, full user-agent or message bodies. Optional VPN/proxy/Tor intelligence requires explicit opt-in server configuration and a completed external-processor review. Do not auto-block based on VPN or risk alone.
+
+**Boundaries:** `app/_actions/contact.ts` owns the submission pipeline; `lib/contact-security.ts` owns event capture; `lib/security-center.ts` owns query/review and atomic RPC; `app/api/mcp/route.ts` reuses existing authenticated OAuth+MFA enforcement. Database migration must precede deployment; existing Resend and contact support flows remain independent of best-effort security-event storage.
+
+**Verification:** CI unit tests, strict RLS denial, admin MFA checks, an external-provider-disabled test, controlled live contact delivery and cron retention review. The collected data cannot identify a person behind a VPN.
+
+---
+
 ## ADR-2026-12-07: Separate public media and membership choices
 
 **Status:** Accepted.
