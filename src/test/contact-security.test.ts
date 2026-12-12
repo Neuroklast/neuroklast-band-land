@@ -31,6 +31,7 @@ describe('contact security collection', () => {
     vi.stubEnv('IPINFO_TOKEN', '')
     vi.stubEnv('SECURITY_IP_INTELLIGENCE_ENABLED', '0')
     vi.stubEnv('IPINFO_API_MODE', 'plus')
+    vi.stubEnv('SECURITY_IPINFO_COMPLIANCE_APPROVED', '1')
     mocks.insert.mockReset().mockResolvedValue({ error: null })
     mocks.limit.mockReset().mockResolvedValue({ allowed: true })
     mocks.currentHeaders = new Headers({
@@ -87,6 +88,17 @@ describe('contact security collection', () => {
     expect(fetch).not.toHaveBeenCalled()
     const value = mocks.insert.mock.calls[0][0] as Record<string, unknown>
     expect(value.network_state).toBe('unknown')
+  })
+
+  it('never sends an IP externally without the separate compliance approval flag', async () => {
+    vi.stubEnv('IPINFO_TOKEN', 'test-key')
+    vi.stubEnv('SECURITY_IP_INTELLIGENCE_ENABLED', '1')
+    vi.stubEnv('SECURITY_IPINFO_COMPLIANCE_APPROVED', '0')
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+    await recordContactSecurity('submitted')
+    expect(fetch).not.toHaveBeenCalled()
+    expect((mocks.insert.mock.calls[0][0] as Record<string, unknown>).network_state).toBe('unknown')
   })
 
   it('flags VPN provider information but does not reject the request', async () => {
