@@ -88,7 +88,9 @@ export default async function SecurityCenterPage({
           <section aria-label="Externe Netzwerkprüfung" className="rounded-lg border border-zinc-800 bg-zinc-950/70 px-4 py-4">
             <h2 className="text-sm font-semibold text-zinc-100">Externe Netzwerkerkennung</h2>
             <p className="mt-1 text-sm text-zinc-300">
-              {summary.external_detection.status === 'ready'
+              {summary.external_detection.status === 'compliance_pending'
+                ? 'Nicht aktiv: Datenschutz- und Vertragsprüfung des externen Dienstes noch nicht freigegeben.'
+                : summary.external_detection.status === 'ready'
                 ? 'IPinfo ist konfiguriert. Ob eine einzelne Anfrage geprüft wurde, steht im jeweiligen Ereignis.'
                 : summary.external_detection.status === 'missing_token'
                   ? 'Nicht aktiv: IPinfo-Zugangsschlüssel fehlt.'
