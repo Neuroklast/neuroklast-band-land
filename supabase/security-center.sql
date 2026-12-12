@@ -65,7 +65,7 @@ BEGIN
   END IF;
   UPDATE public.contact_security_events
      SET review_state = p_action, reviewed_at = now()
-   WHERE id = p_event_id;
+   WHERE id = p_event_id AND review_state = 'new';
   IF NOT FOUND THEN
     RETURN false;
   END IF;
