@@ -12,7 +12,9 @@
 - [ ] Review buttons require a reason and never block/delete mail; check audit and actor identity.
 - [ ] Privacy notice is shown alongside the form; all supported language versions and any legal override must be checked before production approval.
 - [ ] Verify 30-day event and 90-day audit retention through the protected cron; no unrelated contact records are deleted.
-- [ ] IPinfo lookup remains OFF until documented GDPR legal basis, DPA, provider transfer assessment and privacy notice are approved.
+- [ ] IPinfo lookup remains OFF until documented GDPR legal basis, DPA, provider transfer assessment and privacy notice are approved; enable only with separate `SECURITY_IPINFO_COMPLIANCE_APPROVED=1` flag.
+- [ ] Verify missing token, missing compliance approval, incorrect provider tier and malformed API responses result in `unknown`, never fabricated clean/VPN classifications.
+- [ ] Verify Plus/Max/Core/Custom API shapes against the exact subscribed IPinfo tier, with no external requests without approval and no authentication token in frontend responses.
 - [ ] Execute typecheck, lint, Vitest, living docs CI, build and a production smoke test; mark unrun checks as pending.
 
 
