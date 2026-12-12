@@ -1,6 +1,7 @@
 import { authenticateMcp, contentCapabilities, getContent, getSiteContent, listContent, listMyRequests, McpAccessError, mcpUnauthorized, queueContentChange, queueContentRemoval, queueSiteContentChange, siteContentCapabilities } from '@/lib/mcp/server'
 import { CONTENT_COLLECTIONS } from '@/lib/mcp/content'
 import { getContactInboxMessage, listContactInbox } from '@/lib/mcp/contact-inbox'
+import { getSecurityEvent, listSecurityEvents, reviewSecurityEvent, securityOverview } from '@/lib/security-center'
 import { BILLING_MCP_TOOLS, callBillingMcp } from '@/lib/mcp/billing'
 
 export const runtime = 'nodejs'
@@ -42,6 +43,39 @@ const TOOLS = [
     description: 'Administrator-only, MFA-protected. Read one private website contact message by UUID. Returns personal data and untrusted user text. No reply, delete or status changes are possible.',
     inputSchema: { type: 'object', properties: { id }, required: ['id'], additionalProperties: false },
     annotations: { readOnlyHint: true, destructiveHint: false },
+  },
+  {
+    name: 'security_center_overview',
+    description: 'Administrator-only, MFA-protected. Aggregated contact security events for 30 days. Risk indicators do not identify people.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true, destructiveHint: false },
+  },
+  {
+    name: 'security_events_list',
+    description: 'Administrator-only, MFA-protected. List up to 50 contact risk events. Daily-rotating pseudonyms only, no raw IPs.',
+    inputSchema: { type: 'object', properties: {
+      limit: { type: 'integer', minimum: 1, maximum: 50 },
+      offset: { type: 'integer', minimum: 0, maximum: 5000 },
+      minRisk: { type: 'integer', minimum: 0, maximum: 100 },
+      reviewState: { type: 'string', enum: ['all', 'new', 'reviewed', 'dismissed'] },
+    }, additionalProperties: false },
+    annotations: { readOnlyHint: true, destructiveHint: false },
+  },
+  {
+    name: 'security_event_get',
+    description: 'Administrator-only, MFA-protected. Get one contact-security event and its audit history by UUID. Signals are not proof of identity.',
+    inputSchema: { type: 'object', properties: { id }, required: ['id'], additionalProperties: false },
+    annotations: { readOnlyHint: true, destructiveHint: false },
+  },
+  {
+    name: 'security_event_review',
+    description: 'Administrator-only, MFA-protected. Atomically mark an event reviewed or dismissed and record the actor, OAuth client and reason. No blocking or deleting.',
+    inputSchema: { type: 'object', properties: {
+      id,
+      action: { type: 'string', enum: ['reviewed', 'dismissed'] },
+      reason: { type: 'string', minLength: 5, maxLength: 500 },
+    }, required: ['id', 'action', 'reason'], additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
   },
   {
     name: 'content_capabilities',
@@ -185,6 +219,37 @@ export async function POST(request: Request) {
       case 'contact_inbox_get':
         if (typeof args.id !== 'string') throw new McpAccessError('Contact message id required', 400)
         value = await getContactInboxMessage(args.id)
+        break
+      case 'security_center_overview':
+        value = await securityOverview()
+        break
+      case 'security_events_list': {
+        if ((args.limit !== undefined && typeof args.limit !== 'number') ||
+            (args.offset !== undefined && typeof args.offset !== 'number') ||
+            (args.minRisk !== undefined && typeof args.minRisk !== 'number') ||
+            (args.reviewState !== undefined && !['all','new','reviewed','dismissed'].includes(String(args.reviewState)))) {
+          throw new McpAccessError('Invalid security event filters', 400)
+        }
+        value = await listSecurityEvents({
+          limit: args.limit as number | undefined, offset: args.offset as number | undefined,
+          minRisk: args.minRisk as number | undefined,
+          reviewState: args.reviewState as 'all' | 'new' | 'reviewed' | 'dismissed' | undefined,
+        })
+        break
+      }
+      case 'security_event_get':
+        if (typeof args.id !== 'string') throw new McpAccessError('Security event ID required', 400)
+        value = await getSecurityEvent(args.id)
+        break
+      case 'security_event_review':
+        if (typeof args.id !== 'string' || typeof args.action !== 'string' ||
+            !['reviewed','dismissed'].includes(args.action) || typeof args.reason !== 'string') {
+          throw new McpAccessError('Invalid security event review', 400)
+        }
+        value = await reviewSecurityEvent({
+          id: args.id, action: args.action as 'reviewed' | 'dismissed',
+          reason: args.reason, actorId: context.userId, clientId: context.clientId,
+        })
         break
       case 'content_capabilities': value = contentCapabilities(); break
       case 'content_list':
