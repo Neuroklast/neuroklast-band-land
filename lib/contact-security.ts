@@ -47,13 +47,14 @@ function clientIp(h: Headers): string | null {
 }
 
 export type IpinfoPlan = 'plus' | 'max' | 'core' | 'custom'
-export type IpinfoStatus = 'disabled' | 'missing_token' | 'invalid_plan' | 'ready'
+export type IpinfoStatus = 'disabled' | 'compliance_pending' | 'missing_token' | 'invalid_plan' | 'ready'
 
 /** Configuration is visible to an authenticated administrator, never the API token. */
 export function ipinfoStatus(): { status: IpinfoStatus; plan: IpinfoPlan | null } {
   const raw = process.env.IPINFO_API_MODE ?? 'plus'
   const plan = ['plus', 'max', 'core', 'custom'].includes(raw) ? raw as IpinfoPlan : null
   if (process.env.SECURITY_IP_INTELLIGENCE_ENABLED !== '1') return { status: 'disabled', plan }
+  if (process.env.SECURITY_IPINFO_COMPLIANCE_APPROVED !== '1') return { status: 'compliance_pending', plan }
   if (!plan) return { status: 'invalid_plan', plan: null }
   if (!process.env.IPINFO_TOKEN) return { status: 'missing_token', plan }
   return { status: 'ready', plan }
@@ -94,6 +95,7 @@ async function networkIntelligence(ip: string | null): Promise<Detection> {
       // Core can confirm hosting, but an anonymous IP cannot be classified
       // into VPN/Tor/proxy without higher-tier data. Never invent a subtype.
       if (value.is_hosting === true) return { network: 'hosting', unclassifiedAnonymous: value.is_anonymous === true }
+      if (value.is_hosting === false && value.is_anonymous === false) return { network: 'none', unclassifiedAnonymous: false }
       return { network: 'unknown', unclassifiedAnonymous: value.is_anonymous === true }
     }
     const names = plan === 'custom'
