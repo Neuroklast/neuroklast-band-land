@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { authenticate, removal, inboxList, inboxGet } = vi.hoisted(() => ({
+const { authenticate, removal, inboxList, inboxGet, securityOverview, securityList, securityGet, securityReview } = vi.hoisted(() => ({
   authenticate: vi.fn(),
   removal: vi.fn(),
   inboxList: vi.fn(),
   inboxGet: vi.fn(),
+  securityOverview: vi.fn(),
+  securityList: vi.fn(),
+  securityGet: vi.fn(),
+  securityReview: vi.fn(),
 }))
 
 vi.mock('@/lib/mcp/server', () => {
@@ -26,6 +30,13 @@ vi.mock('@/lib/mcp/server', () => {
     siteContentCapabilities: () => ({ read: [] }),
   }
 })
+
+vi.mock('@/lib/security-center', () => ({
+  securityOverview,
+  listSecurityEvents: securityList,
+  getSecurityEvent: securityGet,
+  reviewSecurityEvent: securityReview,
+}))
 
 vi.mock('@/lib/mcp/contact-inbox', () => ({
   listContactInbox: inboxList,
@@ -155,6 +166,66 @@ describe('ChatGPT MCP tool discovery compatibility', () => {
     })
     expect(response.status).toBe(400)
     expect(inboxGet).not.toHaveBeenCalled()
+  })
+
+  it('advertises complete and non-destructive Security Center tools', async () => {
+    const response = await call('tools/list')
+    const data = await response.json()
+    const names = ['security_center_overview', 'security_events_list', 'security_event_get', 'security_event_review']
+    for (const name of names) {
+      const tool = data.result.tools.find((item: { name: string }) => item.name === name)
+      expect(tool).toBeDefined()
+      expect(tool.annotations.destructiveHint).toBe(false)
+    }
+    const review = data.result.tools.find((item: { name: string }) => item.name === 'security_event_review')
+    expect(review.annotations.readOnlyHint).toBe(false)
+    expect(review.inputSchema.required).toEqual(['id', 'action', 'reason'])
+  })
+
+  it('does not expose security evidence when MCP MFA approval is missing', async () => {
+    authenticate.mockRejectedValueOnce(new McpAccessError('OAuth session requires MFA-approved client consent', 403))
+    const response = await call('tools/call', { name: 'security_events_list', arguments: {} })
+    expect(response.status).toBe(403)
+    expect(securityList).not.toHaveBeenCalled()
+  })
+
+  it('lists security events only after an authenticated MCP request', async () => {
+    securityList.mockResolvedValueOnce({ items: [{ id: 'public-safe-test', risk_score: 70 }] })
+    const response = await call('tools/call', {
+      name: 'security_events_list',
+      arguments: { limit: 10, offset: 0, reviewState: 'new', minRisk: 50 },
+    })
+    expect(response.status).toBe(200)
+    expect(securityList).toHaveBeenCalledWith({
+      limit: 10, offset: 0, reviewState: 'new', minRisk: 50,
+    })
+    expect((await response.json()).result.content[0].text).toContain('risk_score')
+  })
+
+  it('rejects invalid review requests without writing an audit', async () => {
+    const response = await call('tools/call', {
+      name: 'security_event_review',
+      arguments: { id: '00000000-0000-4000-8000-000000000009', action: 'invalid', reason: 'Too many probes' },
+    })
+    expect(response.status).toBe(400)
+    expect(securityReview).not.toHaveBeenCalled()
+  })
+
+  it('records MCP review actor and client without automatic blocking', async () => {
+    const id = '00000000-0000-4000-8000-000000000009'
+    securityReview.mockResolvedValueOnce({ id, review_state: 'reviewed', audited: true })
+    const response = await call('tools/call', {
+      name: 'security_event_review',
+      arguments: { id, action: 'reviewed', reason: 'Manually checked event classification' },
+    })
+    expect(response.status).toBe(200)
+    expect(securityReview).toHaveBeenCalledWith({
+      id, action: 'reviewed', reason: 'Manually checked event classification',
+      actorId: '00000000-0000-4000-8000-000000000001',
+      clientId: '27373656-347b-49df-a452-550198edc379',
+    })
+    const data = await response.json()
+    expect(data.result.content[0].text).toContain('"audited":true')
   })
 
   it('advertises an explicitly destructive human-reviewed deletion proposal', async () => {
