@@ -27,6 +27,19 @@ describe('supabase schema source', () => {
     expect(sql).not.toMatch(/GRANT SELECT ON TABLE[\s\S]*public\.plugin_releases[\s\S]*TO anon;/)
   })
 
+  it('keeps security evidence restricted to service-role and reviews atomic', () => {
+    const sql = readFileSync('supabase/schema.sql', 'utf8')
+    for (const table of ['contact_security_events', 'contact_security_audit']) {
+      expect(sql).toContain('ALTER TABLE public.' + table + ' ENABLE ROW LEVEL SECURITY')
+      expect(sql).toContain('REVOKE ALL ON TABLE public.' + table + ' FROM PUBLIC, anon, authenticated')
+    }
+    expect(sql).toContain('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.contact_security_events TO service_role')
+    expect(sql).toContain('GRANT SELECT, INSERT ON TABLE public.contact_security_audit TO service_role')
+    expect(sql).toContain('LANGUAGE plpgsql SECURITY INVOKER')
+    expect(sql).toContain("WHERE id = p_event_id AND review_state = 'new'")
+    expect(sql).toContain('REVOKE ALL ON FUNCTION public.review_contact_security_event(uuid,text,text,uuid,text) FROM PUBLIC, anon, authenticated')
+  })
+
   it('renames legacy neurokore tables in place instead of dropping data', () => {
     const sql = readFileSync('supabase/schema.sql', 'utf8')
     expect(sql).toContain("ALTER TABLE public.neurokore_licenses RENAME TO plugin_licenses")
