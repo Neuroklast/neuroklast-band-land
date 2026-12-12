@@ -1,5 +1,10 @@
 # Agent Workflow
 
+## Security Center deployment contract
+
+For contact-security changes, document affected public form routes, server security signal collection, admin authentication, MCP OAuth/MFA and Supabase RLS. First deploy the additive SQL migration and prove service-role access and anon denial. Then deploy code and test valid contact delivery, bot rejections, anonymization, reviewing with immutable audit, and 30/90-day retention. Do not activate external IP intelligence without an approved controller assessment and processor agreement; network indicators are not identity proof. Validate against `docs/SECURITY_CENTER.md`, `QA_CHECKLIST.md`, and the security section of `docs/agent/security.md`.
+
+
 Background-video changes: copy the private assets with `node scripts/copy-ffmpeg-core.mjs`, then run `NODE_ENV=production node scripts/qa-background-video-worker.mjs /path/to/synthetic.mp4` with a tiny synthetic file and local Chromium. This fixture uses the real browser encoder and headers, but does not touch R2 or the live admin account. Confirm the production public policy and anonymous denial of the protected Worker after deploy.
 
 Rules for AI agent runs on this project. Session start + mandatory CI live in root [`AGENTS.md`](../../AGENTS.md). Never open a PR with failing checks; no `as any` / `@ts-ignore` / bare `eslint-disable` to silence errors.
