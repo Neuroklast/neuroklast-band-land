@@ -46,27 +46,70 @@ function clientIp(h: Headers): string | null {
   return isIP(ip) ? ip : null
 }
 
-async function networkIntelligence(ip: string | null): Promise<NetworkState> {
-  const token = process.env.IPINFO_TOKEN
-  // Off by default. Enabling this transmits a request IP to a data processor.
-  // Requires an updated transparency notice and an appropriate processor agreement.
-  if (!ip || !token || process.env.SECURITY_IP_INTELLIGENCE_ENABLED !== '1') return 'unknown'
+export type IpinfoPlan = 'plus' | 'max' | 'core' | 'custom'
+export type IpinfoStatus = 'disabled' | 'missing_token' | 'invalid_plan' | 'ready'
+
+/** Configuration is visible to an authenticated administrator, never the API token. */
+export function ipinfoStatus(): { status: IpinfoStatus; plan: IpinfoPlan | null } {
+  const raw = process.env.IPINFO_API_MODE ?? 'plus'
+  const plan = ['plus', 'max', 'core', 'custom'].includes(raw) ? raw as IpinfoPlan : null
+  if (process.env.SECURITY_IP_INTELLIGENCE_ENABLED !== '1') return { status: 'disabled', plan }
+  if (!plan) return { status: 'invalid_plan', plan: null }
+  if (!process.env.IPINFO_TOKEN) return { status: 'missing_token', plan }
+  return { status: 'ready', plan }
+}
+
+type Detection = { network: NetworkState; unclassifiedAnonymous: boolean }
+const unavailable: Detection = { network: 'unknown', unclassifiedAnonymous: false }
+
+/** IPinfo only. Never send visitor IP to an arbitrary or configurable URL. */
+async function networkIntelligence(ip: string | null): Promise<Detection> {
+  const status = ipinfoStatus()
+  if (!ip || status.status !== 'ready' || !status.plan) return unavailable
+  if (!isIP(ip)) return unavailable
+  // Local and reserved ranges are not real internet endpoints and should not be sent.
+  const unrouteableV4 = /^(?:0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/
+  const unrouteableV6 = /^(?:::1$|fe[89ab][0-9a-f]:|fc[0-9a-f]{2}:|fd[0-9a-f]{2}:)/i
+  if (unrouteableV4.test(ip) || unrouteableV6.test(ip)) return unavailable
+
+  const token = process.env.IPINFO_TOKEN!
+  const plan = status.plan
+  const path = encodeURIComponent(ip)
+  const url = plan === 'custom'
+    ? 'https://ipinfo.io/' + path + '/privacy'
+    : 'https://api.ipinfo.io/lookup/' + path + (plan === 'core' ? '' : '/anonymous')
+
   try {
-    const url = 'https://ipinfo.io/' + encodeURIComponent(ip) + '/privacy?token=' + encodeURIComponent(token)
-    const result = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(1800) })
-    if (!result.ok) return 'unknown'
-    const flags: unknown = await result.json()
-    if (!flags || typeof flags !== 'object' || Array.isArray(flags)) return 'unknown'
-    const data = flags as Record<string, unknown>
-    if (data.tor === true) return 'tor'
-    if (data.vpn === true) return 'vpn'
-    if (data.proxy === true) return 'proxy'
-    if (data.relay === true) return 'relay'
-    if (data.hosting === true) return 'hosting'
-    if (['tor','vpn','proxy','relay','hosting'].every((key) => data[key] === false)) return 'none'
-    return 'unknown'
+    const response = await fetch(url, {
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(1800),
+    })
+    if (!response.ok) return unavailable
+    const raw: unknown = await response.json()
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return unavailable
+    const value = raw as Record<string, unknown>
+
+    if (plan === 'core') {
+      // Core can confirm hosting, but an anonymous IP cannot be classified
+      // into VPN/Tor/proxy without higher-tier data. Never invent a subtype.
+      if (value.is_hosting === true) return { network: 'hosting', unclassifiedAnonymous: value.is_anonymous === true }
+      return { network: 'unknown', unclassifiedAnonymous: value.is_anonymous === true }
+    }
+    const names = plan === 'custom'
+      ? ['tor', 'vpn', 'proxy', 'relay', 'hosting'] as const
+      : ['is_tor', 'is_vpn', 'is_proxy', 'is_relay', 'is_hosting'] as const
+    if (value[names[0]] === true) return { network: 'tor', unclassifiedAnonymous: false }
+    if (value[names[1]] === true) return { network: 'vpn', unclassifiedAnonymous: false }
+    if (value[names[2]] === true) return { network: 'proxy', unclassifiedAnonymous: false }
+    if (value[names[3]] === true) return { network: 'relay', unclassifiedAnonymous: false }
+    if (value[names[4]] === true) return { network: 'hosting', unclassifiedAnonymous: false }
+    if (names.slice(0, 4).every((key) => value[key] === false)) {
+      return { network: 'none', unclassifiedAnonymous: false }
+    }
+    return unavailable
   } catch {
-    return 'unknown'
+    return unavailable
   }
 }
 
@@ -95,7 +138,8 @@ export async function recordContactSecurity(
     const ua = (h.get('user-agent') ?? '').slice(0, 180)
     const family = browserFamily(ua)
     const language = (h.get('accept-language') ?? '').slice(0, 20).split(',')[0]
-    const network = await networkIntelligence(ip)
+    const detection = await networkIntelligence(ip)
+    const network = detection.network
     const country = process.env.VERCEL === '1' ? h.get('x-vercel-ip-country') : null
     const code = country && /^[A-Z]{2}$/.test(country) ? country : null
     const number = process.env.VERCEL === '1' ? h.get('x-vercel-ip-as-number') : null
@@ -106,10 +150,12 @@ export async function recordContactSecurity(
     if (family === 'automated') signals.add('automated_user_agent')
     if (containsObfuscation(text)) signals.add('unicode_obfuscation')
     if (['vpn', 'proxy', 'tor', 'relay', 'hosting'].includes(network)) signals.add('anonymizing_or_hosting_network')
+    if (detection.unclassifiedAnonymous) signals.add('anonymous_network_unclassified')
     let score = EVENT_WEIGHT[eventType]
     if (family === 'automated') score += 15
     if (signals.has('unicode_obfuscation')) score += 10
     if (network !== 'unknown' && network !== 'none') score += 10
+    if (detection.unclassifiedAnonymous) score += 10
     const { error } = await db().from('contact_security_events').insert({
       contact_request_id: options.contactRequestId ?? null,
       event_type: eventType,
