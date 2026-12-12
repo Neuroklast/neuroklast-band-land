@@ -81,6 +81,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroupData[] = [
     items: [
       { href: '/admin/contact-inbox', label: 'Contact Inbox' },
       { href: '/admin/contact-spam', label: 'Contact Spam Filter' },
+      { href: '/admin/security-center', label: 'Security Center' },
       { href: '/admin/withdrawals', label: 'Withdrawal Confirmations' },
     ],
   },
@@ -100,7 +101,6 @@ export const ADMIN_NAV_GROUPS: AdminNavGroupData[] = [
       { href: '/admin/analytics', label: 'Analytics' },
       { href: '/admin/api-keys', label: 'API Keys' },
       { href: '/admin/security', label: 'Security' },
-      { href: '/admin/security-center', label: 'Security Center' },
       { href: '/admin/health', label: 'API Health' },
       { href: '/admin/data', label: 'Data Import/Export' },
     ],
