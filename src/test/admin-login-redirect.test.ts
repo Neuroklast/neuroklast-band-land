@@ -24,7 +24,7 @@ vi.mock('@supabase/ssr', () => ({
 }))
 
 import { POST } from '@/app/admin/login/submit/route'
-import { safeAdminRedirect } from '@/lib/admin-login-redirect'
+import { safeAdminRedirect, safeAdminMfaReturnTo } from '@/lib/admin-login-redirect'
 
 const base = 'https://neuroklast.net/admin/login/submit'
 
@@ -59,6 +59,16 @@ describe('safeAdminRedirect', () => {
   })
 })
 
+describe('safeAdminMfaReturnTo', () => {
+  it('preserves the dashboard and OAuth return query', () => {
+    expect(safeAdminMfaReturnTo('/admin', base)).toBe('/admin')
+    expect(safeAdminMfaReturnTo('/admin/oauth/consent?authorization_id=test', base)).toBe('/admin/oauth/consent?authorization_id=test')
+  })
+  it.each(['/admin/mfa', '/admin/login/submit', '/admin/logout', '/public', '//evil.com'])('rejects invalid destination %s', path => {
+    expect(safeAdminMfaReturnTo(path, base)).toBe('/admin')
+  })
+})
+
 describe('POST admin login redirect', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -80,7 +90,8 @@ describe('POST admin login redirect', () => {
     const url = locationOf(response)
     expect(response.status).toBe(303)
     expect(url.origin).toBe('https://neuroklast.net')
-    expect(url.pathname).toBe('/admin/releases')
+    expect(url.pathname).toBe('/admin/mfa')
+    expect(url.searchParams.get('returnTo')).toBe('/admin/releases')
   })
 
   it('does not send a successful login to a collapsed protocol-relative path', async () => {
@@ -94,7 +105,8 @@ describe('POST admin login redirect', () => {
 
     const url = locationOf(response)
     expect(url.origin).toBe('https://neuroklast.net')
-    expect(url.pathname).toBe('/admin')
+    expect(url.pathname).toBe('/admin/mfa')
+    expect(url.searchParams.get('returnTo')).toBe('/admin')
     expect(url.href).not.toContain('evil.com')
   })
 
@@ -109,7 +121,8 @@ describe('POST admin login redirect', () => {
 
     const url = locationOf(response)
     expect(url.origin).toBe('https://neuroklast.net')
-    expect(url.pathname).toBe('/admin')
+    expect(url.pathname).toBe('/admin/mfa')
+    expect(url.searchParams.get('returnTo')).toBe('/admin')
     expect(url.href).not.toContain('evil.com')
   })
 

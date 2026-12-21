@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createActionClient } from '@/lib/supabaseServer'
+import { requiresAdminMfaChallenge } from '@/lib/admin-mfa-policy'
 import { AdminShell } from '@/app/admin/_components/AdminShell'
 import { AdminHelpPalette } from '@/app/admin/_components/AdminHelpPalette'
 import '@/app/admin/admin.css'
@@ -11,8 +12,8 @@ export default async function ProtectedAdminLayout({
 }) {
   try {
     const supabase = await createActionClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    if (authError || !user) {
       redirect('/admin/login')
     }
     const { data: profile, error } = await supabase
@@ -23,6 +24,8 @@ export default async function ProtectedAdminLayout({
     if (error || (profile as { role?: string } | null)?.role !== 'admin') {
       redirect('/admin/login?error=forbidden')
     }
+    const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+    if (requiresAdminMfaChallenge(assurance, assuranceError, user.factors)) redirect('/admin/mfa')
   } catch (error) {
     if (error instanceof Error && error.message.includes('NEXT_REDIRECT')) {
       throw error // rethrow Next.js redirect

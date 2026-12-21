@@ -288,3 +288,21 @@ Audit follow-up: write silent npm output as valid JSON and require matching abso
 - Failure path: Partial credentials cause form verification to reject submissions; a mismatch must be corrected without bypassing server-side verification.
 - Docs updated: Changelog, QA checklist, quality journal and localized privacy information.
 - Residual risk: Cloudflare account-specific DPA, international transfer assessment and contract applicability require controller verification; publication alone does not certify GDPR compliance.
+
+## 2026-12-21 | Require admin MFA at login and reuse verified browser assurance
+- Scope: Admin native login, protected navigation/layout, MFA bootstrap, privileged browser actions, sync API authorization and AI content review.
+- Root cause: Only a registry of selected pages initiated MFA, and AAL1 without an enrolled factor could pass the former shared policy.
+- Owner: Shared MFA predicate in lib/admin-mfa-policy.ts; native login and proxy preserve same-origin return paths, and the isolated MFA page owns enrollment.
+- Tests: Added policy, redirect, route and action regression coverage including unenrolled/stale sessions, repeated access and MFA failure. Local Node assertions for the canonical policy and safe return target passed; full Vitest, typecheck, lint and authenticated production smoke tests remain required.
+- Failure path: Missing factor, failed assurance, incorrect role and stale session fail closed. Explicit MCP approvals, review transactions and finance authorization remain unchanged.
+- Docs updated: Agent security and architecture guidance, QA, changelog, MCP setup and integration documentation.
+- Residual risk: Existing administrators without a verified TOTP factor must enroll. Browser-based login/refresh and real OAuth/approval tests are required before production deployment; underlying database policies are not changed.
+
+## 2026-12-21 | Verify live Auth factors during admin MFA review
+- Scope: Shared MFA predicate, all browser and API guards, standalone verification and proxy redirects; patch dev-only transitive semver 6.3.1 to 6.3.2 to resolve GHSA-rfgr-cjwv-66j6.
+- Root cause: Auth JS 2.120.1 initializes nextLevel from the JWT currentLevel even when no verified factor remains. Redirects also cloned internal middleware request override headers.
+- Owner: lib/admin-mfa-policy.ts validates current/next AAL2 and fresh Auth user or factor data. Proxy forwards only cookie and auth cache metadata on redirects.
+- Tests: Add regression cases for stale AAL2 with missing/unverified factors in policy, layout, proxy, browser actions/API, and MFA verification. First CI passed lint, typecheck, unit tests and docs; semver patch cleared the audit on the intermediate commit. Full CI on this change pending.
+- Failure path: Factor revocation or unavailable Auth state denies privileged operations; no redirect exposes middleware request override headers. npm registry verified the compatible semver patch and integrity.
+- Docs updated: Architecture ADR, security/admin agent guidance, lessons and QA assertions.
+- Residual risk: Live authenticated enrollment, factor revocation, OAuth and repeated approvals still require real browser confirmation; no test claims this occurred.

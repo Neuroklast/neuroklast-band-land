@@ -37,14 +37,14 @@ export async function proxy(request: NextRequest) {
 
   // Always allow login/logout (and non-admin). Login form must reach the submit handler.
   if (
-    pathname.startsWith('/admin/login') ||
-    pathname.startsWith('/admin/logout')
+    pathname === '/admin/login' || pathname.startsWith('/admin/login/') ||
+    pathname === '/admin/logout' || pathname.startsWith('/admin/logout/')
   ) {
     return NextResponse.next()
   }
 
   // Protect only /admin/*
-  if (!pathname.startsWith('/admin')) {
+  if (pathname !== '/admin' && !pathname.startsWith('/admin/')) {
     return NextResponse.next()
   }
 
@@ -64,6 +64,8 @@ export async function proxy(request: NextRequest) {
         return request.cookies.getAll()
       },
       setAll(cookiesToSet, headers) {
+        // Propagate refreshed cookies to the downstream request as well as the browser.
+        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
         // Recreate response so that setAll can mutate cookies safely
         supabaseResponse = NextResponse.next({
           request: { headers: request.headers },
@@ -107,9 +109,11 @@ export async function proxy(request: NextRequest) {
       redirectResponse.cookies.set(name, value, opts)
     })
     // Also propagate any Cache-Control/no-cache headers from ssr
-    supabaseResponse.headers.forEach((value, key) => {
-      redirectResponse.headers.set(key, value)
-    })
+    // Only auth cache headers; middleware request overrides can contain raw cookies.
+    for (const key of ['cache-control', 'expires', 'pragma']) {
+      const value = supabaseResponse.headers.get(key)
+      if (value !== null) redirectResponse.headers.set(key, value)
+    }
     return redirectResponse
   }
 
@@ -136,13 +140,13 @@ export async function proxy(request: NextRequest) {
     return redirectWithCookies(forbiddenUrl)
   }
 
-  // Centralized navigation for MFA-protected *pages*, after verifying admin role.
+  // Every admin page requires AAL2, after verifying admin role.
   // Do not redirect JSON APIs or form submissions: their own guards retain control.
   if (requiresAdminMfaPage(pathname, request.method)) {
     let needsChallenge = true
     try {
       const { data: assurance, error: mfaError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
-      needsChallenge = requiresAdminMfaChallenge(assurance, mfaError)
+      needsChallenge = requiresAdminMfaChallenge(assurance, mfaError, user.factors)
     } catch {
       // Auth service failures must not accidentally allow a protected page.
     }

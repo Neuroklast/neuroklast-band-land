@@ -254,3 +254,10 @@ This directive instructs browsers to upgrade any HTTP sub-resource requests to H
 
 ## 2026-11-30 — Discovery is not equivalent to ranking
 An overlay and a listing are not a canonical release document. Use persistent CMS identifiers, linked server-rendered pages, actual track data and one shared path helper. Treat crawl access, indexing and AI citations as separate outcomes. Never invent credits or reviews.
+
+
+## Session: 2026-12-21 — challenge at login, not at the point of work
+
+A partial MFA page registry allowed AAL1 navigation until a protected operation refused it. Require verified MFA for the entire admin session instead, leave only the isolated MFA bootstrap role-only and preserve the original same-origin return destination. AAL2 must still be checked server-side; no additional TOTP prompt per ordinary action and no removal of human review or OAuth/finance controls.
+
+Review of the pinned Auth JS 2.120.1 implementation showed that nextLevel defaults to currentLevel; a stale AAL2 token can thus report both levels as AAL2 after factor removal. Check fresh verified user factors as well, and do not forward middleware request-override headers in redirects.

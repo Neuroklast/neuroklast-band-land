@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Require MFA immediately after password login for every admin page, including editorial review. Reuse verified AAL2 sessions while preserving separate explicit MCP approvals, authorization and financial safeguards.
+
 - Prepare activation of Cloudflare Turnstile for the NEUROKLAST contact form with purpose-specific privacy disclosure in all eight legal languages, and preserve server-side Siteverify enforcement.
 
 - Add a dedicated MFA-only Security Center for website contact risk events: short-lived pseudonymous request identifiers, high-level browser/network signals, optional disabled-by-default VPN/proxy/Tor intelligence, audited review decisions, 30/90-day retention and four protected MCP tools. Contact submissions still use Resend without automatic VPN-based blocking. Update privacy disclosures and add regression tests.

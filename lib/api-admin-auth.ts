@@ -1,8 +1,9 @@
 import { cookies } from 'next/headers'
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { shouldForceInsecureCookies } from '@/lib/supabaseServer'
+import { requiresAdminMfaChallenge } from '@/lib/admin-mfa-policy'
 
-/** Returns true when the current session belongs to an admin profile. */
+/** Returns true only for an admin profile with a verified browser MFA session. */
 export async function isAdminSession(): Promise<boolean> {
   const cookieStore = await cookies()
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -24,16 +25,23 @@ export async function isAdminSession(): Promise<boolean> {
 
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser()
-  if (!user) return false
+  if (authError || !user) return false
 
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from('profiles')
     .select('role')
     .eq('id', user.id)
     .maybeSingle()
 
-  return (profile as { role?: string } | null)?.role === 'admin'
+  if (profileError || (profile as { role?: string } | null)?.role !== 'admin') return false
+  try {
+    const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+    return !requiresAdminMfaChallenge(data, error, user.factors)
+  } catch {
+    return false
+  }
 }
 
 /** Admin user id for job attribution, or null. */
