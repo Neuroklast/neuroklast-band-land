@@ -4,7 +4,7 @@
 
 - [ ] Password login opens the standalone MFA screen before protected content; preserve deep-link and OAuth return queries.
 - [ ] Existing TOTP factor verifies once; successive navigation and individual editorial approvals work without another code until the session expires or the factor is revoked.
-- [ ] Without an enrolled factor, enrollment is required; AAL1, stale AAL2, nonadmin, expired and unavailable assurance cannot access privileged pages or server actions.
+- [ ] Without an enrolled factor, enrollment is required; AAL1, stale AAL2 (including currentLevel=nextLevel=aal2 after revoking the last factor), nonadmin, expired and unavailable assurance cannot access privileged pages or server actions.
 - [ ] Verify login cookies, logout, independent JSON/download guards, MFA failure and recovery, existing OAuth attestations, and explicit human editorial/financial approvals; no publishing or invoice issuance without approval.
 
 ## Production Turnstile activation

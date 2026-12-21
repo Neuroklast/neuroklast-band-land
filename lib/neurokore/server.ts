@@ -36,8 +36,10 @@ export async function admin() {
   const id = await getAdminUserId()
   if (!id) throw new Error('Administrator required')
   const client: SupabaseClient = await createActionClient()
+  const { data: { user }, error: userError } = await client.auth.getUser()
+  if (userError || user?.id !== id) throw new Error('Administrator required')
   const { data, error } = await client.auth.mfa.getAuthenticatorAssuranceLevel()
-  if (requiresAdminMfaChallenge(data, error)) throw new Error('MFA required')
+  if (requiresAdminMfaChallenge(data, error, user.factors)) throw new Error('MFA required')
   return id
 }
 export async function limit(request: Request, namespace: string, count = 10) {

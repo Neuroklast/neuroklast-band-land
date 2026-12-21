@@ -38,7 +38,7 @@ export async function isAdminSession(): Promise<boolean> {
   if (profileError || (profile as { role?: string } | null)?.role !== 'admin') return false
   try {
     const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
-    return !requiresAdminMfaChallenge(data, error)
+    return !requiresAdminMfaChallenge(data, error, user.factors)
   } catch {
     return false
   }

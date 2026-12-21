@@ -31,7 +31,7 @@ export default async function AdminMfaPage({
         ) : (
           <AdminMfaPanel
             verifiedFactorId={factorResult?.data?.totp?.[0]?.id ?? null}
-            currentLevel={requiresAdminMfaChallenge(assuranceResult?.data, assuranceResult?.error) ? 'aal1' : 'aal2'}
+            currentLevel={requiresAdminMfaChallenge(assuranceResult?.data, assuranceResult?.error, factorResult?.data?.all) ? 'aal1' : 'aal2'}
             returnTo={returnTo}
           />
         )}

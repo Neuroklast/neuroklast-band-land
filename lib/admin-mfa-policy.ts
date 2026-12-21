@@ -20,10 +20,14 @@ export function requiresAdminMfaPage(pathname: string, method: string): boolean 
     !NON_PAGE_ADMIN_ROUTES.has(normalized)
 }
 
-/** A missing factor, a stale JWT after factor removal, or an auth error all fail closed. */
+/** Use factors from a fresh Auth getUser/listFactors response, not the cached JWT/session.
+ * Auth JS can report nextLevel === currentLevel after the last factor is removed.
+ */
 export function requiresAdminMfaChallenge(
   assurance: { currentLevel: string | null; nextLevel: string | null } | null | undefined,
   error: unknown,
+  factors: readonly { status: string }[] | null | undefined,
 ): boolean {
-  return Boolean(error || assurance?.currentLevel !== 'aal2' || assurance.nextLevel !== 'aal2')
+  return Boolean(error || assurance?.currentLevel !== 'aal2' || assurance.nextLevel !== 'aal2' ||
+    !factors?.some(factor => factor.status === 'verified'))
 }

@@ -109,9 +109,11 @@ export async function proxy(request: NextRequest) {
       redirectResponse.cookies.set(name, value, opts)
     })
     // Also propagate any Cache-Control/no-cache headers from ssr
-    supabaseResponse.headers.forEach((value, key) => {
-      redirectResponse.headers.set(key, value)
-    })
+    // Only auth cache headers; middleware request overrides can contain raw cookies.
+    for (const key of ['cache-control', 'expires', 'pragma']) {
+      const value = supabaseResponse.headers.get(key)
+      if (value !== null) redirectResponse.headers.set(key, value)
+    }
     return redirectResponse
   }
 
@@ -144,7 +146,7 @@ export async function proxy(request: NextRequest) {
     let needsChallenge = true
     try {
       const { data: assurance, error: mfaError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
-      needsChallenge = requiresAdminMfaChallenge(assurance, mfaError)
+      needsChallenge = requiresAdminMfaChallenge(assurance, mfaError, user.factors)
     } catch {
       // Auth service failures must not accidentally allow a protected page.
     }

@@ -34,11 +34,11 @@ describe('ProtectedAdminLayout', () => {
   function mockClient(
     user: { id: string } | null,
     profile?: { data: unknown; error?: unknown } | 'throw',
-    currentLevel = 'aal2', nextLevel = 'aal2',
+    currentLevel = 'aal2', nextLevel = 'aal2', factors = [{ status: 'verified' }],
   ) {
     mockCreateActionClient.mockResolvedValue({
       auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user } }),
+        getUser: vi.fn().mockResolvedValue({ data: { user: user ? { ...user, factors } : null } }),
         mfa: { getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({ data: { currentLevel, nextLevel }, error: null }) },
       },
       from: () => ({

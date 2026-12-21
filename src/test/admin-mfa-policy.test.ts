@@ -19,14 +19,20 @@ describe('mandatory admin MFA policy', () => {
     expect(requiresAdminMfaPage('/admin/ai-content', 'POST')).toBe(false)
   })
 
+  const verified = [{ status: 'verified' }]
+
   it('only accepts a currently verified and still enrolled MFA session', () => {
-    expect(requiresAdminMfaChallenge({ currentLevel: 'aal1', nextLevel: 'aal1' }, null)).toBe(true)
-    expect(requiresAdminMfaChallenge({ currentLevel: 'aal1', nextLevel: 'aal2' }, null)).toBe(true)
-    expect(requiresAdminMfaChallenge({ currentLevel: 'aal2', nextLevel: 'aal1' }, null)).toBe(true)
-    expect(requiresAdminMfaChallenge({ currentLevel: 'aal2', nextLevel: 'aal2' }, null)).toBe(false)
-    expect(requiresAdminMfaChallenge(null, null)).toBe(true)
-    expect(requiresAdminMfaChallenge({ currentLevel: null, nextLevel: 'aal2' }, null)).toBe(true)
-    expect(requiresAdminMfaChallenge({ currentLevel: 'aal2', nextLevel: null }, null)).toBe(true)
-    expect(requiresAdminMfaChallenge({ currentLevel: 'aal2', nextLevel: 'aal2' }, new Error('auth unavailable'))).toBe(true)
+    expect(requiresAdminMfaChallenge({ currentLevel: 'aal1', nextLevel: 'aal1' }, null, verified)).toBe(true)
+    expect(requiresAdminMfaChallenge({ currentLevel: 'aal1', nextLevel: 'aal2' }, null, verified)).toBe(true)
+    expect(requiresAdminMfaChallenge({ currentLevel: 'aal2', nextLevel: 'aal1' }, null, verified)).toBe(true)
+    expect(requiresAdminMfaChallenge({ currentLevel: 'aal2', nextLevel: 'aal2' }, null, verified)).toBe(false)
+    expect(requiresAdminMfaChallenge(null, null, verified)).toBe(true)
+    expect(requiresAdminMfaChallenge({ currentLevel: null, nextLevel: 'aal2' }, null, verified)).toBe(true)
+    expect(requiresAdminMfaChallenge({ currentLevel: 'aal2', nextLevel: null }, null, verified)).toBe(true)
+    expect(requiresAdminMfaChallenge({ currentLevel: 'aal2', nextLevel: 'aal2' }, new Error('auth unavailable'), verified)).toBe(true)
+  })
+
+  it.each([{ factors: [] }, { factors: [{ status: 'unverified' }] }, { factors: undefined }])('denies a stale AAL2 JWT without a live verified factor', ({ factors }) => {
+    expect(requiresAdminMfaChallenge({ currentLevel: 'aal2', nextLevel: 'aal2' }, null, factors)).toBe(true)
   })
 })

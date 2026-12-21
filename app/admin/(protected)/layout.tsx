@@ -25,7 +25,7 @@ export default async function ProtectedAdminLayout({
       redirect('/admin/login?error=forbidden')
     }
     const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
-    if (requiresAdminMfaChallenge(assurance, assuranceError)) redirect('/admin/mfa')
+    if (requiresAdminMfaChallenge(assurance, assuranceError, user.factors)) redirect('/admin/mfa')
   } catch (error) {
     if (error instanceof Error && error.message.includes('NEXT_REDIRECT')) {
       throw error // rethrow Next.js redirect

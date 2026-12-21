@@ -112,7 +112,7 @@ describe('middleware admin auth', () => {
       options: { path: '/', httpOnly: true },
     })
     mockGetUser.mockResolvedValue({
-      data: { user: { id: 'admin-user' } },
+      data: { user: { id: 'admin-user', factors: [{ status: 'verified' }] } },
       error: null,
     })
     mockSingle.mockResolvedValue({
@@ -127,7 +127,7 @@ describe('middleware admin auth', () => {
 
   it('forbids a signed-in user when the profile lookup returns an error', async () => {
     mockGetUser.mockResolvedValue({
-      data: { user: { id: 'admin-user' } },
+      data: { user: { id: 'admin-user', factors: [{ status: 'verified' }] } },
       error: null,
     })
     mockSingle.mockResolvedValue({
@@ -142,7 +142,7 @@ describe('middleware admin auth', () => {
 
   it('forbids a signed-in user when the profile row is missing', async () => {
     mockGetUser.mockResolvedValue({
-      data: { user: { id: 'admin-user' } },
+      data: { user: { id: 'admin-user', factors: [{ status: 'verified' }] } },
       error: null,
     })
     mockSingle.mockResolvedValue({
@@ -171,7 +171,7 @@ describe('middleware admin auth', () => {
 
   it('forbids the request when profile lookup throws', async () => {
     mockGetUser.mockResolvedValue({
-      data: { user: { id: 'admin-user' } },
+      data: { user: { id: 'admin-user', factors: [{ status: 'verified' }] } },
       error: null,
     })
     mockSingle.mockRejectedValue(new Error('temporary lookup failure'))
@@ -191,7 +191,7 @@ describe('middleware admin auth', () => {
     mockAuthHeaders['Expires'] = '0'
     mockAuthHeaders['Pragma'] = 'no-cache'
     mockGetUser.mockResolvedValue({
-      data: { user: { id: 'admin-user' } },
+      data: { user: { id: 'admin-user', factors: [{ status: 'verified' }] } },
       error: null,
     })
     mockSingle.mockResolvedValue({ data: { role: 'admin' } })
@@ -214,7 +214,7 @@ describe('centralized MFA navigation for protected admin pages', () => {
     for (const key of Object.keys(mockAuthHeaders)) delete mockAuthHeaders[key]
     process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co'
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon-key'
-    mockGetUser.mockResolvedValue({ data: { user: { id: 'admin-user' } }, error: null })
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'admin-user', factors: [{ status: 'verified' }] } }, error: null })
     mockSingle.mockResolvedValue({ data: { role: 'admin' }, error: null })
     mockGetAssurance.mockResolvedValue({
       data: { currentLevel: 'aal1', nextLevel: 'aal2' }, error: null,
@@ -262,6 +262,15 @@ describe('centralized MFA navigation for protected admin pages', () => {
     mockGetAssurance.mockResolvedValue({ data: { currentLevel: 'aal1', nextLevel: 'aal1' }, error: null })
     const response = await proxy(createRequest('/admin'))
     expect(new URL(response.headers.get('location')!).pathname).toBe('/admin/mfa')
+  })
+
+  it('rejects stale AAL2 after the last factor is removed', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'admin-user', factors: [] } }, error: null })
+    mockGetAssurance.mockResolvedValue({ data: { currentLevel: 'aal2', nextLevel: 'aal2' }, error: null })
+    const response = await proxy(createRequest('/admin', { headers: { cookie: 'sb-token=private' } }))
+    expect(new URL(response.headers.get('location')!).pathname).toBe('/admin/mfa')
+    expect(response.headers.get('x-middleware-request-cookie')).toBeNull()
+    expect(response.headers.get('x-middleware-next')).toBeNull()
   })
 
   it('allows already verified AAL2 administrators through', async () => {

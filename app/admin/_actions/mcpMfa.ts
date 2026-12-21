@@ -51,7 +51,8 @@ export async function verifyAdminMfa(factorId: string, code: string): Promise<Ve
     })
     if (error || !data) return { success: false, error: 'Incorrect or expired code.' }
     const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
-    if (requiresAdminMfaChallenge(assurance, assuranceError)) {
+    const { data: { user }, error: userError } = await supabase.auth.getUser()
+    if (userError || !user || requiresAdminMfaChallenge(assurance, assuranceError, user.factors)) {
       return { success: false, error: 'Two-factor verification did not complete.' }
     }
     return { success: true }

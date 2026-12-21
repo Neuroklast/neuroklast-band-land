@@ -68,7 +68,7 @@ async function authenticateAdminIdentity() {
   if (profileError || !profile || (profile as { role?: string }).role !== 'admin') {
     throw new Error('Your account does not have admin access.')
   }
-  return supabase
+  return { supabase, user }
 }
 
 /** Use only when setting up or verifying MFA, never for a privileged read or mutation. */
@@ -78,9 +78,9 @@ export async function requireAdminIdentity(): Promise<void> {
 
 /** All privileged browser server actions require a verified MFA session. */
 export async function requireAdmin(): Promise<void> {
-  const supabase = await authenticateAdminIdentity()
+  const { supabase, user } = await authenticateAdminIdentity()
   const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
-  if (requiresAdminMfaChallenge(data, error)) throw new Error('MFA required')
+  if (requiresAdminMfaChallenge(data, error, user.factors)) throw new Error('MFA required')
 }
 
 export async function formatAdminActionError(

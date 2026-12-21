@@ -19,7 +19,7 @@ describe('admin browser session assurance', () => {
     vi.clearAllMocks()
     process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co'
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'test'
-    getUser.mockResolvedValue({ data: { user: { id: 'test-admin' } }, error: null })
+    getUser.mockResolvedValue({ data: { user: { id: 'test-admin', factors: [{ status: 'verified' }] } }, error: null })
     single.mockResolvedValue({ data: { role: 'admin' }, error: null })
     maybeSingle.mockResolvedValue({ data: { role: 'admin' }, error: null })
   })
@@ -34,6 +34,13 @@ describe('admin browser session assurance', () => {
     await expect(requireAdmin()).resolves.toBeUndefined()
     await expect(requireAdmin()).resolves.toBeUndefined()
     await expect(isAdminSession()).resolves.toBe(true)
+  })
+  it('denies stale AAL2 without a verified factor', async () => {
+    getUser.mockResolvedValue({ data: { user: { id: 'test-admin', factors: [] } }, error: null })
+    assurance.mockResolvedValue({ data: { currentLevel: 'aal2', nextLevel: 'aal2' }, error: null })
+    await expect(requireAdmin()).rejects.toThrow('MFA required')
+    await expect(isAdminSession()).resolves.toBe(false)
+    await expect(requireAdminIdentity()).resolves.toBeUndefined()
   })
   it('rejects a non-admin even at AAL2', async () => {
     single.mockResolvedValue({ data: { role: 'user' }, error: null })
