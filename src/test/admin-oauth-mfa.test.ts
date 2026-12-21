@@ -9,7 +9,7 @@ const { mockRequireAdmin, mockListFactors, mockEnroll, mockVerify, mockAssurance
 }))
 
 vi.mock('@/app/admin/_actions/auth', () => ({
-  requireAdmin: (...args: unknown[]) => mockRequireAdmin(...args),
+  requireAdminIdentity: (...args: unknown[]) => mockRequireAdmin(...args),
 }))
 
 vi.mock('@/lib/supabaseServer', () => ({
@@ -37,7 +37,7 @@ describe('MFA-protected NEUROKLAST OAuth administration', () => {
       error: null,
     })
     mockVerify.mockResolvedValue({ data: { access_token: 'new-session-token' }, error: null })
-    mockAssurance.mockResolvedValue({ data: { currentLevel: 'aal2' }, error: null })
+    mockAssurance.mockResolvedValue({ data: { currentLevel: 'aal2', nextLevel: 'aal2' }, error: null })
   })
 
   it('rejects enrollment when the current session is not an administrator', async () => {
@@ -65,10 +65,10 @@ describe('MFA-protected NEUROKLAST OAuth administration', () => {
   })
 
   it('requires verified AAL2 after a valid challenge', async () => {
-    mockAssurance.mockResolvedValue({ data: { currentLevel: 'aal1' }, error: null })
+    mockAssurance.mockResolvedValue({ data: { currentLevel: 'aal1', nextLevel: 'aal2' }, error: null })
     expect(await verifyAdminMfa('4ff04d7a-2723-48a4-aa93-3259bd594285', '123456'))
       .toMatchObject({ success: false })
-    mockAssurance.mockResolvedValue({ data: { currentLevel: 'aal2' }, error: null })
+    mockAssurance.mockResolvedValue({ data: { currentLevel: 'aal2', nextLevel: 'aal2' }, error: null })
     expect(await verifyAdminMfa('4ff04d7a-2723-48a4-aa93-3259bd594285', '123456'))
       .toEqual({ success: true })
   })

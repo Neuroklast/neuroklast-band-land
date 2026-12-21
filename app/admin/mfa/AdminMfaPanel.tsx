@@ -63,8 +63,7 @@ export default function AdminMfaPanel({
     <div className="space-y-5 rounded-lg border border-zinc-700 bg-zinc-900 p-6 text-zinc-200">
       <h1 className="text-xl font-semibold text-white">Admin two-factor authentication</h1>
       <p className="text-sm text-zinc-400">
-        NEUROKLAST requires an authenticator app and a fresh six-digit code for
-        OAuth consent and approval of AI content changes.
+        Enter the six-digit code from your authenticator to finish signing in. Your verified session is used throughout the admin area.
       </p>
 
       {verified ? (

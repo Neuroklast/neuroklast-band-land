@@ -34,10 +34,12 @@ describe('ProtectedAdminLayout', () => {
   function mockClient(
     user: { id: string } | null,
     profile?: { data: unknown; error?: unknown } | 'throw',
+    currentLevel = 'aal2', nextLevel = 'aal2',
   ) {
     mockCreateActionClient.mockResolvedValue({
       auth: {
         getUser: vi.fn().mockResolvedValue({ data: { user } }),
+        mfa: { getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({ data: { currentLevel, nextLevel }, error: null }) },
       },
       from: () => ({
         select: () => ({
@@ -63,6 +65,11 @@ describe('ProtectedAdminLayout', () => {
     expect((result as ReactElement).props.children).toBeTruthy()
     expect((result as ReactElement).props['data-lenis-prevent']).toBe('')
     expect(mockRedirect).not.toHaveBeenCalled()
+  })
+
+  it.each([['aal1', 'aal1'], ['aal1', 'aal2'], ['aal2', 'aal1']])('denies access with assurance %s/%s', async (current, next) => {
+    mockClient({ id: 'admin-user' }, { data: { role: 'admin' } }, current, next)
+    await expect(ProtectedAdminLayout({ children: <div>secure content</div> })).rejects.toThrow('NEXT_REDIRECT:/admin/mfa')
   })
 
   it('redirects when a signed-in user has no admin profile', async () => {

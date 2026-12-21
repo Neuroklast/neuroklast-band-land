@@ -288,3 +288,12 @@ Audit follow-up: write silent npm output as valid JSON and require matching abso
 - Failure path: Partial credentials cause form verification to reject submissions; a mismatch must be corrected without bypassing server-side verification.
 - Docs updated: Changelog, QA checklist, quality journal and localized privacy information.
 - Residual risk: Cloudflare account-specific DPA, international transfer assessment and contract applicability require controller verification; publication alone does not certify GDPR compliance.
+
+## 2026-12-21 | Require admin MFA at login and reuse verified browser assurance
+- Scope: Admin native login, protected navigation/layout, MFA bootstrap, privileged browser actions, sync API authorization and AI content review.
+- Root cause: Only a registry of selected pages initiated MFA, and AAL1 without an enrolled factor could pass the former shared policy.
+- Owner: Shared MFA predicate in lib/admin-mfa-policy.ts; native login and proxy preserve same-origin return paths, and the isolated MFA page owns enrollment.
+- Tests: Added policy, redirect, route and action regression coverage including unenrolled/stale sessions, repeated access and MFA failure. Local Node assertions for the canonical policy and safe return target passed; full Vitest, typecheck, lint and authenticated production smoke tests remain required.
+- Failure path: Missing factor, failed assurance, incorrect role and stale session fail closed. Explicit MCP approvals, review transactions and finance authorization remain unchanged.
+- Docs updated: Agent security and architecture guidance, QA, changelog, MCP setup and integration documentation.
+- Residual risk: Existing administrators without a verified TOTP factor must enroll. Browser-based login/refresh and real OAuth/approval tests are required before production deployment; underlying database policies are not changed.

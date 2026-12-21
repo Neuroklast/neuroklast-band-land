@@ -18,3 +18,14 @@ export function safeAdminRedirect(value: string, base: string): string {
   }
 }
 
+
+/** Return only to an admin page, never back into login, logout or MFA itself. */
+export function safeAdminMfaReturnTo(value: string, base: string): string {
+  const path = safeAdminRedirect(value, base)
+  const pathname = new URL(path, base).pathname.replace(/\/+$/, '')
+  if (pathname !== '/admin' && !pathname.startsWith('/admin/')) return '/admin'
+  if (['/admin/login', '/admin/logout', '/admin/mfa'].some(
+    route => pathname === route || pathname.startsWith(route + '/'),
+  )) return '/admin'
+  return path
+}

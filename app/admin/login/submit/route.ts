@@ -1,4 +1,4 @@
-import { safeAdminRedirect } from '@/lib/admin-login-redirect'
+import { safeAdminMfaReturnTo } from '@/lib/admin-login-redirect'
 import { NextResponse } from 'next/server'
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { cookies } from 'next/headers'
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
       .map((value) => String(value).trim())
       .find((value) => value.includes('@')) ?? ''
   const password = String(formData.get('password') || '')
-  const redirectTo = safeAdminRedirect(String(formData.get('redirectTo') || '/admin'), request.url)
+  const redirectTo = safeAdminMfaReturnTo(String(formData.get('redirectTo') || '/admin'), request.url)
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
@@ -77,7 +77,9 @@ export async function POST(request: Request) {
   const signInPayload = { email: rawIdentifier, password }
 
   // Prepare the final redirect response FIRST so setAll can attach cookies to it.
-  const response = NextResponse.redirect(new URL(redirectTo, request.url), 303)
+  const mfaUrl = new URL('/admin/mfa', request.url)
+  mfaUrl.searchParams.set('returnTo', redirectTo)
+  const response = NextResponse.redirect(mfaUrl, 303)
 
   // Register the attempt with Supabase (writes cookies on success). We create the
   // client directly so cookies are attached to the SAME 303 response the browser

@@ -64,7 +64,10 @@ export async function reviewMcpContent(
       revalidatePath(path)
     }
     return { success: true }
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === 'MFA required') {
+      return { error: 'MFA (AAL2) is required to review AI content' }
+    }
     return { error: 'Administrator authentication or review service unavailable' }
   }
 }

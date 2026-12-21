@@ -45,7 +45,7 @@ Roles: `.agents/*.md`. Skills: `.agents/skills/*/SKILL.md`.
 - ALWAYS two-click embeds for Spotify / YouTube / SoundCloud. NEVER auto-load third-party iframes.
 - ALWAYS use CSS z-index tokens. NEVER raw `z-index` numbers.
 - ALWAYS keep Secret Terminal reachable: Konami, Morse on logo, `?access-secret-terminal-NK-666` → overlay type `terminal`.
-- NEVER weaken rate limits, DOMPurify, SSRF guards, honeypots, or admin MFA paths. Use `lib/admin-mfa-policy.ts` and `proxy.ts` for strict-page MFA navigation instead of per-page redirect try/catch; keep server-side `admin()` as defense in depth.
+- NEVER weaken rate limits, DOMPurify, SSRF guards, honeypots, or admin MFA paths. Use `lib/admin-mfa-policy.ts` and `proxy.ts` for mandatory admin MFA navigation; keep the protected layout and server actions/API guards as defense in depth. Role-only authentication is restricted to MFA bootstrap.
 - NEVER commit secrets, `.env`, or `SECRETS_ENCRYPTION_KEY` / `RATE_LIMIT_SALT` values.
 - NEVER silence TypeScript/ESLint with `as any`, `@ts-ignore`, or bare `eslint-disable`.
 - NEVER rewrite working public UI, animation, or look unless the user asked.
@@ -84,7 +84,7 @@ The quality baseline, journal and document owners are defined in [architecture q
 
 ## Admin
 
-`/admin/login` — native form POST only (`app/admin/login/submit/route.ts`). `profiles.role = admin` is set in Supabase, never auto-promoted in app code.
+`/admin/login` — native form POST only (`app/admin/login/submit/route.ts`). `profiles.role = admin` is set in Supabase, never auto-promoted in app code. Successful password sign-in goes directly to `/admin/mfa`; a confirmed existing AAL2 session authorizes subsequent admin requests without another code. MCP changes still require explicit human review.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

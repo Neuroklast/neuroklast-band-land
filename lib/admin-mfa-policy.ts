@@ -1,33 +1,29 @@
 /**
- * Single source of truth for admin pages that already use the strict
- * NEUROKORE admin + MFA guard. Keep this list in sync with page-level
- * admin() calls; API routes/server actions enforce auth themselves.
- *
- * The MFA enrollment and recovery UI is intentionally not gated here.
+ * Mandatory MFA for every admin page, with only the sign-in / challenge
+ * and standalone route handlers excluded from navigation redirects.
+ * Sensitive handlers and actions enforce assurance independently.
  */
-const MFA_ADMIN_PAGES = new Set([
-  '/admin/orders',
-  '/admin/contact-inbox',
-  '/admin/contact-spam',
-  '/admin/security-center',
-  '/admin/privacy',
-  '/admin/withdrawals',
-  '/admin/plugins/beta-diagnostics',
+const NON_PAGE_ADMIN_ROUTES = new Set([
+  '/admin/login',
+  '/admin/login/submit',
+  '/admin/logout',
+  '/admin/mfa',
+  '/admin/data/export',
+  '/admin/privacy/export',
+  '/admin/privacy/complete',
 ])
 
 export function requiresAdminMfaPage(pathname: string, method: string): boolean {
   if (method !== 'GET' && method !== 'HEAD') return false
-  const normalized = pathname !== '/' ? pathname.replace(/\/$/, '') : pathname
-  if (MFA_ADMIN_PAGES.has(normalized) || normalized === '/admin/billing' || normalized.startsWith('/admin/billing/')) return true
-  const soundpackId = /^\/admin\/soundpacks\/([^/]+)$/.exec(normalized)?.[1]
-  return Boolean(soundpackId && soundpackId !== 'new')
+  const normalized = pathname.replace(/\/+$/, '') || '/'
+  return (normalized === '/admin' || normalized.startsWith('/admin/')) &&
+    !NON_PAGE_ADMIN_ROUTES.has(normalized)
 }
 
-/** Match the server-side admin() AAL2 contract, failing closed on auth errors. */
+/** A missing factor, a stale JWT after factor removal, or an auth error all fail closed. */
 export function requiresAdminMfaChallenge(
   assurance: { currentLevel: string | null; nextLevel: string | null } | null | undefined,
   error: unknown,
 ): boolean {
-  return Boolean(error || !assurance || !assurance.currentLevel || !assurance.nextLevel ||
-    (assurance.nextLevel === 'aal2' && assurance.currentLevel !== 'aal2'))
+  return Boolean(error || assurance?.currentLevel !== 'aal2' || assurance.nextLevel !== 'aal2')
 }

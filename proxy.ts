@@ -37,14 +37,14 @@ export async function proxy(request: NextRequest) {
 
   // Always allow login/logout (and non-admin). Login form must reach the submit handler.
   if (
-    pathname.startsWith('/admin/login') ||
-    pathname.startsWith('/admin/logout')
+    pathname === '/admin/login' || pathname.startsWith('/admin/login/') ||
+    pathname === '/admin/logout' || pathname.startsWith('/admin/logout/')
   ) {
     return NextResponse.next()
   }
 
   // Protect only /admin/*
-  if (!pathname.startsWith('/admin')) {
+  if (pathname !== '/admin' && !pathname.startsWith('/admin/')) {
     return NextResponse.next()
   }
 
@@ -64,6 +64,8 @@ export async function proxy(request: NextRequest) {
         return request.cookies.getAll()
       },
       setAll(cookiesToSet, headers) {
+        // Propagate refreshed cookies to the downstream request as well as the browser.
+        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
         // Recreate response so that setAll can mutate cookies safely
         supabaseResponse = NextResponse.next({
           request: { headers: request.headers },
@@ -136,7 +138,7 @@ export async function proxy(request: NextRequest) {
     return redirectWithCookies(forbiddenUrl)
   }
 
-  // Centralized navigation for MFA-protected *pages*, after verifying admin role.
+  // Every admin page requires AAL2, after verifying admin role.
   // Do not redirect JSON APIs or form submissions: their own guards retain control.
   if (requiresAdminMfaPage(pathname, request.method)) {
     let needsChallenge = true

@@ -4,13 +4,10 @@ import { cookies } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { shouldForceInsecureCookies } from '@/lib/supabaseServer'
+import { requiresAdminMfaChallenge } from '@/lib/admin-mfa-policy'
 
-/**
- * Verifies that the current request is authenticated as an admin.
- * Throws an error if the user is not authenticated or lacks the admin role.
- * Use at the top of every sensitive server action.
- */
-export async function requireAdmin(): Promise<void> {
+/** Role-only authentication is intentionally private to the MFA bootstrap. */
+async function authenticateAdminIdentity() {
   const cookieStore = await cookies()
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -71,6 +68,19 @@ export async function requireAdmin(): Promise<void> {
   if (profileError || !profile || (profile as { role?: string }).role !== 'admin') {
     throw new Error('Your account does not have admin access.')
   }
+  return supabase
+}
+
+/** Use only when setting up or verifying MFA, never for a privileged read or mutation. */
+export async function requireAdminIdentity(): Promise<void> {
+  await authenticateAdminIdentity()
+}
+
+/** All privileged browser server actions require a verified MFA session. */
+export async function requireAdmin(): Promise<void> {
+  const supabase = await authenticateAdminIdentity()
+  const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+  if (requiresAdminMfaChallenge(data, error)) throw new Error('MFA required')
 }
 
 export async function formatAdminActionError(

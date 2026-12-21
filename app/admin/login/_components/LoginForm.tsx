@@ -27,6 +27,7 @@ export default function LoginForm() {
         <div className="mb-8 text-center">
           <h1 className="text-2xl font-bold text-white">Admin Login</h1>
           <p className="text-zinc-400 text-sm mt-1">Neuroklast CMS</p>
+          <p className="text-zinc-400 text-xs mt-1">Authenticator verification follows password sign-in.</p>
         </div>
 
         {errorParam === 'forbidden' && (

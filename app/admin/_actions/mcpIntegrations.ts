@@ -15,6 +15,7 @@ export type McpClientChange =
 function changeError(error: unknown): McpClientChange {
   if (error instanceof Error && (
     error.message === 'Verify your admin authenticator first' ||
+    error.message === 'MFA required' ||
     error.message === 'Administrator authentication required'
   )) return { success: false, error: 'mfa' }
   return { success: false, error: 'database' }

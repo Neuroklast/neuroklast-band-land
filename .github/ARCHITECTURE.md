@@ -1,3 +1,9 @@
+## ADR-2026-12-21: Require MFA before entering admin CMS
+
+**Decision:** Password sign-in always enters the isolated MFA bootstrap. A shared assurance predicate requires current and next level AAL2, with no exception for unenrolled admins. Proxy directs page navigation; the protected layout, browser actions and API guards independently enforce authorization. Reuse the verified session for normal work, preserving explicit human editorial and financial decisions and independent OAuth attestation. No schema migration; rollback restores the prior navigation policy, not client privileges. Verify real authenticated login, existing sessions, factor enrollment/revocation, OAuth deep links, redirects and approvals before release.
+
+---
+
 ## ADR-2026-12-12: Contact security evidence without global device tracking
 
 **Status:** Accepted for implementation, production privacy review pending.

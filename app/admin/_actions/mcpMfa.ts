@@ -1,7 +1,8 @@
 'use server'
 
-import { requireAdmin } from '@/app/admin/_actions/auth'
+import { requireAdminIdentity } from '@/app/admin/_actions/auth'
 import { createActionClient } from '@/lib/supabaseServer'
+import { requiresAdminMfaChallenge } from '@/lib/admin-mfa-policy'
 
 type EnrollmentResult =
   | { success: true; factorId: string; qrCode: string; secret: string }
@@ -12,7 +13,7 @@ type VerificationResult = { success: true } | { success: false; error: string }
 /** Allow enrollment only for a logged-in administrator. Never log QR codes or TOTP secrets. */
 export async function beginAdminMfaEnrollment(): Promise<EnrollmentResult> {
   try {
-    await requireAdmin()
+    await requireAdminIdentity()
     const supabase = await createActionClient()
     const { data: factors, error: factorsError } = await supabase.auth.mfa.listFactors()
     if (factorsError) return { success: false, error: 'Could not check existing MFA factors.' }
@@ -39,7 +40,7 @@ export async function beginAdminMfaEnrollment(): Promise<EnrollmentResult> {
 /** Supabase verifies the factor is owned by the current user and promotes this session to AAL2. */
 export async function verifyAdminMfa(factorId: string, code: string): Promise<VerificationResult> {
   try {
-    await requireAdmin()
+    await requireAdminIdentity()
     if (!/^[0-9a-f-]{36}$/i.test(factorId) || !/^\d{6}$/.test(code.trim())) {
       return { success: false, error: 'Enter the six-digit code from your authenticator.' }
     }
@@ -50,7 +51,7 @@ export async function verifyAdminMfa(factorId: string, code: string): Promise<Ve
     })
     if (error || !data) return { success: false, error: 'Incorrect or expired code.' }
     const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
-    if (assuranceError || assurance?.currentLevel !== 'aal2') {
+    if (requiresAdminMfaChallenge(assurance, assuranceError)) {
       return { success: false, error: 'Two-factor verification did not complete.' }
     }
     return { success: true }

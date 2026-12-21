@@ -8,7 +8,7 @@
 - No partial `AdminActionContext` built from `{} as Type` or inert setters. Use accurately typed contexts with explicit capabilities.
 - No editable fallback data after an unsuccessful Supabase read; distinguish successful absence, loading and error. Never permit overwriting unknown live config.
 - No silent failure of contact, product, licence, release, security or admin audit events. Separate best-effort UI conveniences from durable business effects.
-- No scattered MFA/server-error redirect handlers. Extend canonical policies and regression tests for all strict admin pages.
+- No scattered MFA/server-error redirect handlers. MFA is a mandatory login step for every admin page; preserve the standalone challenge and independently enforced AAL2 server guards. Extend the canonical policy and regression tests, not page-local special cases.
 
 Tracked violations and remediation criteria: [Architecture Debt Audit A-01, A-02, A-04 and A-11](../ARCHITECTURE_DEBT_AUDIT_2026-11-15.md).
 

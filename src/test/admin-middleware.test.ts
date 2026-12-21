@@ -222,6 +222,12 @@ describe('centralized MFA navigation for protected admin pages', () => {
   })
 
   it.each([
+    '/admin',
+    '/admin/ai-content',
+    '/admin/releases',
+    '/admin/security',
+    '/admin/integrations',
+    '/admin/oauth/consent',
     '/admin/contact-inbox',
     '/admin/contact-spam',
     '/admin/orders',
@@ -252,6 +258,12 @@ describe('centralized MFA navigation for protected admin pages', () => {
     expect(response.headers.get('cache-control')).toBe('private, no-cache, no-store')
   })
 
+  it('redirects an admin with no enrolled factor', async () => {
+    mockGetAssurance.mockResolvedValue({ data: { currentLevel: 'aal1', nextLevel: 'aal1' }, error: null })
+    const response = await proxy(createRequest('/admin'))
+    expect(new URL(response.headers.get('location')!).pathname).toBe('/admin/mfa')
+  })
+
   it('allows already verified AAL2 administrators through', async () => {
     mockGetAssurance.mockResolvedValue({
       data: { currentLevel: 'aal2', nextLevel: 'aal2' }, error: null,
@@ -274,12 +286,10 @@ describe('centralized MFA navigation for protected admin pages', () => {
 
   it.each([
     '/admin/mfa',
-    '/admin/security',
-    '/admin/releases',
-    '/admin/soundpacks/new',
+    '/admin/data/export',
     '/admin/privacy/export',
     '/admin/privacy/complete',
-  ])('does not redirect unrelated pages or submission routes: %s', async (path) => {
+  ])('does not redirect MFA bootstrap or independent route handlers: %s', async (path) => {
     const response = await proxy(createRequest(path))
     expect(response.headers.get('location')).toBeNull()
     expect(mockGetAssurance).not.toHaveBeenCalled()

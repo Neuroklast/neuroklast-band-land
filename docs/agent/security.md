@@ -79,13 +79,13 @@ Never browser `signInWithPassword` + `router.push` (cookie race / redirect loops
 
 `proxy.ts` copies refreshed cookies onto **every** redirect branch.
 
-**Central MFA navigation:** `lib/admin-mfa-policy.ts` is the single route registry and AAL2 decision predicate for strict admin pages. `proxy.ts` checks those *GET/HEAD page routes* only after authentication and the admin-role check and redirects AAL1 administrators to `/admin/mfa?returnTo=...` with original same-origin path, query string and refreshed cookies. `/admin/mfa`, unrelated pages, API endpoints and form submissions are excluded to avoid loops or surprising HTML responses. `lib/neurokore/server.ts` reuses the predicate in `admin()` as an independent security gate. Keep the route registry in sync with any new strict admin page; never use the proxy as a substitute for server-side authorization.
+**Mandatory admin MFA at sign-in:** the native login POST sends the cookie-bearing 303 directly to `/admin/mfa`, retaining a sanitized admin return path and query. The challenge is outside the protected admin layout; only MFA enrollment and verification use role-only authentication. `lib/admin-mfa-policy.ts` covers every `/admin` page except the login/logout/MFA bootstrap and independent download/action routes. `proxy.ts` restores the verified session on navigation and redirects any missing, stale or unreadable assurance to MFA. The layout, `requireAdmin()`, `isAdminSession()` and `admin()` independently require both current and next levels to be AAL2. Reuse that verified session until it expires, the factor is removed or the user signs out. Do not remove individual MCP review, finance or OAuth authorization checks, alter OAuth attestation lifetime, or grant a client publishing authority.
 
 **Login hardening:** the submit route is rate-limited per-IP (fail-closed) and adds a small delay on failed sign-in. It does **not** modify `profiles.role` — admin rows are created in Supabase, never auto-promoted.
 
 **Form gotcha:** Do not `disabled` email/password inputs during submit — only disable the submit button.
 
-Enable Supabase **Auth MFA (TOTP)** for the admin account in the dashboard.
+Admin accounts must have verified Supabase **Auth MFA (TOTP)**. Accounts without a factor must enroll from the MFA challenge before entering the admin area.
 
 **Change-password** (`/admin/security`): the admin can change their own password in-app. Server action `app/admin/_actions/changePassword.ts` → `requireAdmin()` → verifies `current` via `signInWithPassword` (session email/phone) → `auth.updateUser({ password: next })`. Enforces min-8 chars, match, and new≠current. **MFA-lenient:** if verification fails with an MFA/TOTP error, we proceed anyway because the signed-in session already passed the MFA challenge — an MFA-enabled admin is not blocked. For a change-password from a non-session context (e.g. forgotten password), use the Supabase dashboard (Auth → Users).
 
